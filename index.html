@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Supermercado do Povo — Sistema</title>
+<meta name="description" content="Sistema de caixa, produtos e estoque do Supermercado do Povo">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <meta name="theme-color" content="#c91b1a">
-<meta name="description" content="Sistema de caixa, produtos e estoque do Supermercado do Povo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
@@ -16,85 +16,191 @@
 
 <header>
   <img src="logo.jpg" alt="Logo Supermercado do Povo">
-  <div class="t"><h1>Supermercado do Povo</h1><small>Sistema de gestão · Caixa · Estoque</small></div>
+  <div class="t"><h1 id="hNome">Supermercado do Povo</h1><small>Caixa · Estoque · Gestão</small></div>
   <div id="clock" style="font-family:Rubik;font-weight:700"></div>
 </header>
 <nav id="nav">
   <button data-v="pdv">Caixa</button>
+  <button data-v="clientes">Clientes</button>
+  <button data-v="estoque">Estoque</button>
   <button data-v="painel">Painel</button>
   <button data-v="produtos">Produtos</button>
-  <button data-v="estoque">Estoque</button>
   <button data-v="vendas">Vendas</button>
+  <button data-v="relatorios">Relatórios</button>
+  <button data-v="config">Configurações</button>
 </nav>
 
 <main>
 
+<!-- CAIXA -->
 <section class="view" id="v-pdv">
-  <div class="pdv">
-    <div class="card">
-      <div class="sug">
-        <input id="busca" placeholder="Código de barras ou nome do produto (ex.: 3*arroz)" autocomplete="off" aria-label="Buscar produto">
-        <ul id="sugs" hidden></ul>
-      </div>
-      <p class="keys"><kbd>F2</kbd> buscar · <kbd>Enter</kbd> adicionar · <kbd>F3</kbd> mudar a quantidade do último item · <kbd>F4</kbd> finalizar · <kbd>Esc</kbd> cancelar venda</p>
-      <div class="cart scroll">
-        <table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="num">Unit.</th><th class="num">Total</th><th></th></tr></thead><tbody id="cartB"></tbody></table>
-        <div class="empty" id="cartE">Caixa livre. Passe o primeiro produto.</div>
-      </div>
+  <div id="cxFechado" class="fechado card" hidden>
+    <img src="logo.jpg" alt="">
+    <h2>Caixa fechado</h2>
+    <p class="note">Informe o dinheiro que está na gaveta para começar o dia.</p>
+    <div class="f" style="grid-template-columns:minmax(0,1fr);text-align:left">
+      <label>Troco inicial (R$)<input id="trocoIni" type="number" min="0" step="0.01" inputmode="decimal" value="0"></label>
     </div>
-    <div class="tot">
-      <div style="color:#bbb;font-size:14px">Total da venda</div>
-      <div class="big" id="tTotal">R$ 0,00</div>
-      <div class="l" style="margin-top:12px"><span>Itens</span><span id="tItens">0</span></div>
-      <div class="l"><span>Subtotal</span><span id="tSub">R$ 0,00</span></div>
-      <label for="desc">Desconto (R$)</label><input id="desc" type="number" min="0" step="0.01" value="0" inputmode="decimal">
-      <div class="pay" id="pay">
-        <button data-p="Dinheiro" aria-pressed="true">Dinheiro</button><button data-p="PIX">PIX</button>
-        <button data-p="Débito">Débito</button><button data-p="Crédito">Crédito</button>
+    <button class="p" id="abrirCx" style="width:100%;min-height:52px;font-size:18px">Abrir caixa</button>
+  </div>
+
+  <div id="cxAberto">
+    <div class="cxbar">
+      <span>Caixa aberto às <b id="cxHora"></b></span><span class="sp"></span>
+      <button class="g mini" id="btConsulta">Consultar preço (F7)</button>
+      <button class="g mini" id="btSangria">Sangria / suprimento (F8)</button>
+      <button class="g mini" id="btFechar">Fechar caixa (F9)</button>
+      <button class="g mini" id="btAjuda">Atalhos (F1)</button>
+    </div>
+    <div class="pdv">
+      <div class="card">
+        <div class="sug">
+          <input id="busca" placeholder="Bipe o código de barras ou digite o nome" autocomplete="off" aria-label="Buscar produto">
+          <ul id="sugs" hidden></ul>
+        </div>
+        <p class="keys"><kbd>Enter</kbd> adicionar · <kbd>F3</kbd> quantidade · <kbd>Del</kbd> tirar último · <kbd>F4</kbd> finalizar · <kbd>F1</kbd> todos os atalhos</p>
+        <div class="cart scroll">
+          <table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="num">Unit.</th><th class="num">Total</th><th></th></tr></thead><tbody id="cartB"></tbody></table>
+          <div class="empty" id="cartE">Caixa livre. Passe o primeiro produto.</div>
+        </div>
       </div>
-      <div id="dinBox"><label for="receb">Valor recebido (R$)</label><input id="receb" type="number" min="0" step="0.01" inputmode="decimal">
-      <div class="l" style="margin-top:8px"><span>Troco</span><span id="troco">R$ 0,00</span></div></div>
-      <button class="y fin" id="fin">Finalizar venda (F4)</button>
-      <p style="margin:8px 0 0;color:#bbb;font-size:13px;text-align:center">O cupom é impresso automaticamente ao finalizar.</p>
-      <button class="g" id="canc" style="width:100%;margin-top:8px;color:#ddd;border-color:#444">Cancelar venda</button>
+      <div class="tot">
+        <div style="color:#bbb;font-size:14px">Total da venda</div>
+        <div class="big" id="tTotal">R$ 0,00</div>
+        <div class="l" style="margin-top:12px"><span>Itens / volumes</span><span id="tItens">0</span></div>
+        <div class="l"><span>Subtotal</span><span id="tSub">R$ 0,00</span></div>
+        <label for="desc">Desconto (R$) — F6</label><input id="desc" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+        <div class="pay" id="pay">
+          <button data-p="Dinheiro" aria-pressed="true">Dinheiro</button><button data-p="PIX">PIX</button>
+          <button data-p="Débito">Débito</button><button data-p="Crédito">Crédito</button>
+          <button data-p="Fiado" style="grid-column:1/-1">Fiado (caderneta)</button>
+        </div>
+        <div id="cliBox" hidden><label for="cliSel">Cliente do fiado</label><select id="cliSel"></select><p class="note" id="cliInfo" style="color:#bbb;margin:4px 0 0"></p></div>
+        <ul class="pags" id="pags"></ul>
+        <div class="l" id="restBox" hidden><span>Falta pagar</span><span class="rest" id="tRest"></span></div>
+        <label for="receb" id="lbReceb">Valor recebido (R$)</label>
+        <div class="dv"><input id="receb" type="number" min="0" step="0.01" inputmode="decimal"><button type="button" id="dividir" title="Pagar uma parte nesta forma e o resto em outra">Dividir</button></div>
+        <div class="l" style="margin-top:8px" id="trocoBox"><span>Troco</span><span id="troco">R$ 0,00</span></div>
+        <button class="y fin" id="fin">Finalizar venda (F4)</button>
+        <p style="margin:8px 0 0;color:#bbb;font-size:13px;text-align:center">O cupom é impresso automaticamente ao finalizar.</p>
+        <button class="g" id="canc" style="width:100%;margin-top:8px;color:#ddd;border-color:#444">Cancelar venda (Esc)</button>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- CLIENTES / FIADO -->
+<section class="view" id="v-clientes">
+  <div class="hd"><h2>Clientes e fiado</h2><button class="p" id="novoCli">+ Novo cliente</button></div>
+  <div class="kpis" id="cliK"></div>
+  <div class="row" style="margin-bottom:12px"><input id="fCli" placeholder="Buscar cliente" style="flex:1 1 260px"></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Telefone</th><th class="num">Limite</th><th class="num">Deve</th><th></th></tr></thead><tbody id="tCli"></tbody></table></div>
+</section>
+
+<!-- PAINEL -->
 <section class="view" id="v-painel">
-  <div class="hd"><h2 id="pTit">Hoje no mercado</h2></div>
+  <div class="hd"><h2>Hoje no mercado</h2></div>
   <div class="kpis" id="kpis"></div>
   <div class="two">
     <div class="card"><h3>Faturamento dos últimos 7 dias</h3><div id="g7" style="margin-top:12px"></div></div>
     <div class="card"><h3>Precisa repor</h3><div id="repor" style="margin-top:8px"></div></div>
-    <div class="card"><h3>Mais vendidos</h3><div id="top" style="margin-top:12px"></div></div>
-    <div class="card"><h3>Vendas por forma de pagamento</h3><div id="formas" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Vencendo em até 7 dias</h3><div id="vencer" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Vendas por forma de pagamento (hoje)</h3><div id="formas" style="margin-top:12px"></div></div>
   </div>
 </section>
 
+<!-- PRODUTOS -->
 <section class="view" id="v-produtos">
-  <div class="hd"><h2>Produtos</h2><button class="p" id="novoP">+ Novo produto</button></div>
+  <div class="hd"><h2>Produtos</h2>
+    <div class="row">
+      <button class="g" id="impCsv">Importar planilha</button>
+      <button class="g" id="expCsv">Exportar planilha</button>
+      <button class="p" id="novoP">+ Novo produto</button>
+      <input type="file" id="fileCsv" accept=".csv,.txt" hidden>
+    </div>
+  </div>
   <div class="row" style="margin-bottom:12px"><input id="fP" placeholder="Buscar por nome, código ou categoria" style="flex:1 1 260px"><select id="fCat" style="flex:0 1 200px"></select></div>
   <div class="card scroll"><table class="stack"><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Margem</th><th class="num">Estoque</th><th></th></tr></thead><tbody id="tP"></tbody></table></div>
-  <p class="note">Produtos de exemplo já cadastrados para teste; podem ser editados ou excluídos.</p>
+  <p class="note">Planilha: colunas codigo; nome; categoria; unidade; custo; preco; estoque; minimo (separadas por ponto e vírgula ou vírgula). Produtos com o mesmo código são atualizados.</p>
 </section>
 
+<!-- ESTOQUE -->
 <section class="view" id="v-estoque">
-  <div class="hd"><h2>Controle de estoque</h2><div class="row"><button class="p" id="movE">Entrada / saída / ajuste</button></div></div>
+  <div class="hd"><h2>Controle de estoque</h2><button class="p" id="movE">Entrada / saída / ajuste</button></div>
   <div class="kpis" id="eK"></div>
-  <div class="row" style="margin-bottom:12px"><input id="fE" placeholder="Buscar produto" style="flex:1 1 260px"><select id="fSt" style="flex:0 1 200px"><option value="">Todos</option><option value="low">Estoque baixo</option><option value="zero">Zerado</option></select></div>
+  <div class="row" style="margin-bottom:12px"><input id="fE" placeholder="Buscar produto ou bipar código" style="flex:1 1 260px"><select id="fSt" style="flex:0 1 200px"><option value="">Todos</option><option value="low">Estoque baixo</option><option value="zero">Zerado</option></select></div>
   <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Atual</th><th class="num">Mínimo</th><th>Situação</th><th class="num">Valor em estoque</th><th></th></tr></thead><tbody id="tE"></tbody></table></div>
-  <h3 style="margin:24px 0 10px;font-size:22px">Últimas movimentações</h3>
+  <h3 class="sec">Últimas movimentações</h3>
   <div class="card scroll"><table class="stack"><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd</th><th>Motivo</th></tr></thead><tbody id="tM"></tbody></table></div>
 </section>
 
+<!-- VENDAS -->
 <section class="view" id="v-vendas">
   <div class="hd"><h2>Vendas</h2><input id="fD" type="date" style="width:auto"></div>
   <div class="kpis" id="vK"></div>
   <div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Hora</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody id="tV"></tbody></table></div>
+  <h3 class="sec">Fechamentos de caixa</h3>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Abertura</th><th>Fechamento</th><th class="num">Vendido</th><th class="num">Dinheiro esperado</th><th class="num">Contado</th><th class="num">Diferença</th></tr></thead><tbody id="tCx"></tbody></table></div>
+</section>
+
+<!-- RELATÓRIOS -->
+<section class="view" id="v-relatorios">
+  <div class="hd"><h2>Relatórios</h2>
+    <select id="rPer" style="width:auto"><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="mes">Este mês</option></select>
+  </div>
+  <div class="kpis" id="rK"></div>
+  <div class="two">
+    <div class="card"><h3>Lucro por categoria</h3><div id="rCat" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Faturamento por dia</h3><div id="rDia" style="margin-top:12px"></div></div>
+  </div>
+  <h3 class="sec">Curva ABC — o que traz o dinheiro</h3>
+  <p class="note" style="margin-top:-6px">A = produtos que somam 80% do faturamento · B = os próximos 15% · C = o resto.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Qtd vendida</th><th class="num">Faturamento</th><th class="num">Lucro</th><th class="num">% acumulado</th><th>Classe</th></tr></thead><tbody id="rAbc"></tbody></table></div>
+  <h3 class="sec">Produtos parados no período</h3>
+  <p class="note" style="margin-top:-6px">Têm estoque, mas não venderam nenhuma unidade.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Estoque</th><th class="num">Dinheiro parado (custo)</th></tr></thead><tbody id="rPar"></tbody></table></div>
+</section>
+
+<!-- CONFIGURAÇÕES -->
+<section class="view" id="v-config">
+  <div class="hd"><h2>Configurações</h2></div>
+  <div class="cfg">
+    <form class="card" id="fLoja">
+      <h3>Dados da loja (saem no cupom)</h3>
+      <div class="f" style="grid-template-columns:minmax(0,1fr)">
+        <label>Nome<input name="nome"></label>
+        <label>CNPJ<input name="cnpj"></label>
+        <label>Endereço<input name="end"></label>
+        <label>Telefone<input name="tel"></label>
+        <label>Mensagem no fim do cupom (opcional)<input name="rodape"></label>
+      </div>
+      <button class="p">Salvar</button>
+    </form>
+    <form class="card" id="fRegras">
+      <h3>Regras do caixa</h3>
+      <div class="f" style="grid-template-columns:minmax(0,1fr)">
+        <label>Etiqueta da balança: dígitos do código do produto<select name="balDig"><option value="4">4 dígitos (2 CCCC …)</option><option value="5">5 dígitos (2 CCCCC …)</option></select></label>
+        <label>A etiqueta da balança traz<select name="balTipo"><option value="preco">O preço total</option><option value="peso">O peso (gramas)</option></select></label>
+      </div>
+      <button class="p">Salvar</button>
+      <p class="note">Produtos de balança: cadastre com unidade KG e com o mesmo código da balança (ex.: 0001).</p>
+    </form>
+    <div class="card">
+      <h3>Backup</h3>
+      <p class="note">Os dados ficam neste computador. Faça um backup toda semana e guarde num pendrive ou no Drive.</p>
+      <div class="acts" style="justify-content:flex-start;margin-top:10px">
+        <button class="p" id="bkBaixar">Baixar backup</button>
+        <button class="g" id="bkRest">Restaurar backup</button>
+        <input type="file" id="bkFile" accept=".json" hidden>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <button class="g" id="zerar" style="color:var(--red)">Começar do zero (apagar tudo)</button>
+    </div>
+  </div>
 </section>
 </main>
 
+<!-- Diálogos -->
 <dialog id="dP"><form method="dialog" id="formP">
   <h3 id="dPt" style="font-size:24px">Novo produto</h3>
   <div class="f">
@@ -105,7 +211,10 @@
     <label>Estoque mínimo<input name="min" type="number" step="0.001" min="0" value="5"></label>
     <label>Preço de custo (R$)<input name="custo" type="number" step="0.01" min="0" required></label>
     <label>Preço de venda (R$)<input name="preco" type="number" step="0.01" min="0" required></label>
-    <label class="w" id="lEst">Estoque inicial<input name="est" type="number" step="0.001" min="0" value="0"></label>
+    <label>Atacado: a partir de (qtd)<input name="atq" type="number" step="0.001" min="0" placeholder="Opcional"></label>
+    <label>Preço de atacado (R$)<input name="atp" type="number" step="0.01" min="0" placeholder="Opcional"></label>
+    <label>Validade do lote atual<input name="val" type="date"></label>
+    <label id="lEst">Estoque inicial<input name="est" type="number" step="0.001" min="0" value="0"></label>
   </div>
   <p class="note" id="marg"></p>
   <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Salvar</button></div>
@@ -124,9 +233,82 @@
   <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Confirmar</button></div>
 </form></dialog>
 
+<dialog id="dCli"><form method="dialog" id="formCli">
+  <h3 id="dClit" style="font-size:24px">Novo cliente</h3>
+  <div class="f">
+    <label class="w">Nome<input name="nome" required></label>
+    <label>Telefone<input name="tel" inputmode="tel"></label>
+    <label>Limite de fiado (R$)<input name="lim" type="number" min="0" step="0.01" value="200"></label>
+  </div>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Salvar</button></div>
+</form></dialog>
+
+<dialog id="dRec"><form method="dialog" id="formRec">
+  <h3 style="font-size:24px">Receber pagamento do fiado</h3>
+  <p id="recInfo"></p>
+  <div class="f">
+    <label>Valor (R$)<input name="v" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+    <label>Forma<select name="f"><option>Dinheiro</option><option>PIX</option><option>Débito</option><option>Crédito</option></select></label>
+  </div>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Receber</button></div>
+</form></dialog>
+
+<dialog id="dHist"><div style="padding:20px">
+  <h3 id="hTit" style="font-size:22px"></h3>
+  <div class="scroll" style="max-height:60vh;margin-top:10px"><table><thead><tr><th>Data</th><th>O quê</th><th class="num">Valor</th></tr></thead><tbody id="hB"></tbody></table></div>
+  <div class="acts" style="margin-top:12px"><button class="p" data-close>Fechar</button></div>
+</div></dialog>
+
+<dialog id="dSang"><form method="dialog" id="formSang">
+  <h3 style="font-size:24px">Sangria ou suprimento</h3>
+  <p class="note">Sangria: tirar dinheiro da gaveta. Suprimento: colocar dinheiro (troco).</p>
+  <div class="f">
+    <label>Tipo<select name="t"><option>Sangria</option><option>Suprimento</option></select></label>
+    <label>Valor (R$)<input name="v" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+    <label class="w">Motivo<input name="m" placeholder="Ex.: depósito no banco, pagamento de fornecedor"></label>
+  </div>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Confirmar</button></div>
+</form></dialog>
+
+<dialog id="dFech"><form method="dialog" id="formFech">
+  <h3 style="font-size:24px">Fechar caixa</h3>
+  <div class="scroll"><table><tbody id="fechB"></tbody></table></div>
+  <div class="f">
+    <label class="w">Dinheiro contado na gaveta (R$)<input name="cont" type="number" min="0" step="0.01" required inputmode="decimal"></label>
+  </div>
+  <p id="fechDif" style="font-weight:700"></p>
+  <div class="acts"><button type="button" class="g" data-close>Voltar</button><button class="p" value="ok">Fechar caixa e imprimir resumo</button></div>
+</form></dialog>
+
+<dialog id="dCons"><div style="padding:20px">
+  <h3 style="font-size:22px">Consultar preço</h3>
+  <input id="consBusca" placeholder="Bipe o código ou digite o nome" autocomplete="off" style="margin-top:10px">
+  <div id="consRes" style="min-height:110px;margin-top:12px"></div>
+  <div class="acts"><button class="p" data-close>Fechar (Esc)</button></div>
+</div></dialog>
+
+<dialog id="dAjuda"><div style="padding:20px">
+  <h3 style="font-size:24px">Atalhos do caixa</h3>
+  <div class="atalhos">
+    <kbd>F1</kbd><span>Esta lista de atalhos</span>
+    <kbd>F2</kbd><span>Voltar para o campo de busca</span>
+    <kbd>Enter</kbd><span>Adicionar o produto bipado ou digitado</span>
+    <kbd>F3</kbd><span>Mudar a quantidade do último item</span>
+    <kbd>Del</kbd><span>Tirar o último item (com a busca vazia)</span>
+    <kbd>F4</kbd><span>Finalizar a venda e imprimir o cupom</span>
+    <kbd>F5</kbd><span>Trocar a forma de pagamento</span>
+    <kbd>F6</kbd><span>Dar desconto</span>
+    <kbd>F7</kbd><span>Consultar preço sem lançar</span>
+    <kbd>F8</kbd><span>Sangria ou suprimento</span>
+    <kbd>F9</kbd><span>Fechar o caixa</span>
+    <kbd>Esc</kbd><span>Cancelar a venda em andamento</span>
+  </div>
+  <div class="acts"><button class="p" data-close>Entendi</button></div>
+</div></dialog>
+
 <dialog id="dC"><div style="padding:20px">
-  <pre id="cupom" style="font:13px/1.45 ui-monospace,Consolas,monospace;background:#fffef6;color:#111;padding:16px;border-radius:8px;white-space:pre-wrap;margin:0"></pre>
-  <div class="acts" style="margin-top:12px"><button class="g" id="cpC">Copiar cupom</button><button class="y" id="prC">Imprimir de novo</button><button class="p" data-close>Nova venda</button></div>
+  <pre id="cupom" style="font:13px/1.45 ui-monospace,Consolas,monospace;background:#fffef6;color:#111;padding:16px;border-radius:8px;white-space:pre-wrap;margin:0;max-height:60vh;overflow:auto"></pre>
+  <div class="acts" style="margin-top:12px"><button class="g" id="cpC">Copiar</button><button class="y" id="prC">Imprimir de novo</button><button class="p" data-close>Continuar</button></div>
 </div></dialog>
 
 <dialog id="dX"><div style="padding:20px">
@@ -134,8 +316,9 @@
   <div class="acts"><button class="g" data-close>Voltar</button><button class="p" id="xOk">Confirmar</button></div>
 </div></dialog>
 
+
 <pre id="printArea"></pre>
-<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blk);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:50;max-width:90vw"></div>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blk);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:80;max-width:90vw"></div>
 
 <script src="app.js"></script>
 </body>
