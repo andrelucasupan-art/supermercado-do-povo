@@ -11,7 +11,7 @@ O sistema vem com produtos e vendas de exemplo. Para apagar tudo antes de usar d
 
 | Arquivo | O que é |
 |---|---|
-| `index.html` | Telas: Caixa, Clientes, Estoque, Painel, Produtos, Vendas, Relatórios e Configurações |
+| `index.html` | Telas: Caixa, Estoque, Painel, Produtos, Vendas, Relatórios e Configurações |
 | `style.css` | Visual e formato do cupom de 80 mm |
 | `app.js` | Toda a lógica. Os dados passam por `load()` e `save()`, o ponto para ligar ao Supabase |
 | `sw.js` | Guarda o sistema no computador para abrir sem internet |
