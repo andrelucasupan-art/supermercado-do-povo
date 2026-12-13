@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supermercado do Povo — Sistema</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#c91b1a">
+<meta name="description" content="Sistema de caixa, produtos e estoque do Supermercado do Povo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <img src="logo.jpg" alt="Logo Supermercado do Povo">
+  <div class="t"><h1>Supermercado do Povo</h1><small>Sistema de gestão · Caixa · Estoque</small></div>
+  <div id="clock" style="font-family:Rubik;font-weight:700"></div>
+</header>
+<nav id="nav">
+  <button data-v="pdv">Caixa</button>
+  <button data-v="painel">Painel</button>
+  <button data-v="produtos">Produtos</button>
+  <button data-v="estoque">Estoque</button>
+  <button data-v="vendas">Vendas</button>
+</nav>
+
+<main>
+
+<section class="view" id="v-pdv">
+  <div class="pdv">
+    <div class="card">
+      <div class="sug">
+        <input id="busca" placeholder="Código de barras ou nome do produto (ex.: 3*arroz)" autocomplete="off" aria-label="Buscar produto">
+        <ul id="sugs" hidden></ul>
+      </div>
+      <p class="keys"><kbd>F2</kbd> buscar · <kbd>Enter</kbd> adicionar · <kbd>F3</kbd> mudar a quantidade do último item · <kbd>F4</kbd> finalizar · <kbd>Esc</kbd> cancelar venda</p>
+      <div class="cart scroll">
+        <table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="num">Unit.</th><th class="num">Total</th><th></th></tr></thead><tbody id="cartB"></tbody></table>
+        <div class="empty" id="cartE">Caixa livre. Passe o primeiro produto.</div>
+      </div>
+    </div>
+    <div class="tot">
+      <div style="color:#bbb;font-size:14px">Total da venda</div>
+      <div class="big" id="tTotal">R$ 0,00</div>
+      <div class="l" style="margin-top:12px"><span>Itens</span><span id="tItens">0</span></div>
+      <div class="l"><span>Subtotal</span><span id="tSub">R$ 0,00</span></div>
+      <label for="desc">Desconto (R$)</label><input id="desc" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+      <div class="pay" id="pay">
+        <button data-p="Dinheiro" aria-pressed="true">Dinheiro</button><button data-p="PIX">PIX</button>
+        <button data-p="Débito">Débito</button><button data-p="Crédito">Crédito</button>
+      </div>
+      <div id="dinBox"><label for="receb">Valor recebido (R$)</label><input id="receb" type="number" min="0" step="0.01" inputmode="decimal">
+      <div class="l" style="margin-top:8px"><span>Troco</span><span id="troco">R$ 0,00</span></div></div>
+      <button class="y fin" id="fin">Finalizar venda (F4)</button>
+      <p style="margin:8px 0 0;color:#bbb;font-size:13px;text-align:center">O cupom é impresso automaticamente ao finalizar.</p>
+      <button class="g" id="canc" style="width:100%;margin-top:8px;color:#ddd;border-color:#444">Cancelar venda</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-painel">
+  <div class="hd"><h2 id="pTit">Hoje no mercado</h2></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="two">
+    <div class="card"><h3>Faturamento dos últimos 7 dias</h3><div id="g7" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Precisa repor</h3><div id="repor" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Mais vendidos</h3><div id="top" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Vendas por forma de pagamento</h3><div id="formas" style="margin-top:12px"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-produtos">
+  <div class="hd"><h2>Produtos</h2><button class="p" id="novoP">+ Novo produto</button></div>
+  <div class="row" style="margin-bottom:12px"><input id="fP" placeholder="Buscar por nome, código ou categoria" style="flex:1 1 260px"><select id="fCat" style="flex:0 1 200px"></select></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Margem</th><th class="num">Estoque</th><th></th></tr></thead><tbody id="tP"></tbody></table></div>
+  <p class="note">Produtos de exemplo já cadastrados para teste; podem ser editados ou excluídos.</p>
+</section>
+
+<section class="view" id="v-estoque">
+  <div class="hd"><h2>Controle de estoque</h2><div class="row"><button class="p" id="movE">Entrada / saída / ajuste</button></div></div>
+  <div class="kpis" id="eK"></div>
+  <div class="row" style="margin-bottom:12px"><input id="fE" placeholder="Buscar produto" style="flex:1 1 260px"><select id="fSt" style="flex:0 1 200px"><option value="">Todos</option><option value="low">Estoque baixo</option><option value="zero">Zerado</option></select></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Atual</th><th class="num">Mínimo</th><th>Situação</th><th class="num">Valor em estoque</th><th></th></tr></thead><tbody id="tE"></tbody></table></div>
+  <h3 style="margin:24px 0 10px;font-size:22px">Últimas movimentações</h3>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd</th><th>Motivo</th></tr></thead><tbody id="tM"></tbody></table></div>
+</section>
+
+<section class="view" id="v-vendas">
+  <div class="hd"><h2>Vendas</h2><input id="fD" type="date" style="width:auto"></div>
+  <div class="kpis" id="vK"></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Hora</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody id="tV"></tbody></table></div>
+</section>
+</main>
+
+<dialog id="dP"><form method="dialog" id="formP">
+  <h3 id="dPt" style="font-size:24px">Novo produto</h3>
+  <div class="f">
+    <label>Código de barras<input name="cod" required inputmode="numeric"></label>
+    <label>Categoria<input name="cat" list="cats" required></label>
+    <label class="w">Nome do produto<input name="nome" required></label>
+    <label>Unidade<select name="un"><option>UN</option><option>KG</option><option>L</option><option>CX</option><option>PCT</option></select></label>
+    <label>Estoque mínimo<input name="min" type="number" step="0.001" min="0" value="5"></label>
+    <label>Preço de custo (R$)<input name="custo" type="number" step="0.01" min="0" required></label>
+    <label>Preço de venda (R$)<input name="preco" type="number" step="0.01" min="0" required></label>
+    <label class="w" id="lEst">Estoque inicial<input name="est" type="number" step="0.001" min="0" value="0"></label>
+  </div>
+  <p class="note" id="marg"></p>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Salvar</button></div>
+</form></dialog>
+<datalist id="cats"></datalist>
+
+<dialog id="dM"><form method="dialog" id="formM">
+  <h3 style="font-size:24px">Movimentar estoque</h3>
+  <div class="f">
+    <label class="w">Código de barras ou nome<input id="mBusca" placeholder="Bipe o código ou digite o nome e aperte Enter" autocomplete="off"></label>
+    <label class="w">Produto<select name="pid" required></select></label>
+    <label>Tipo<select name="tipo"><option value="Entrada">Entrada (compra/fornecedor)</option><option value="Saída">Saída (perda/vencido/uso)</option><option value="Ajuste">Ajuste (contagem)</option></select></label>
+    <label><span id="lQ">Quantidade</span><input name="qtd" type="number" step="0.001" min="0" required></label>
+    <label class="w">Motivo / observação<input name="mot" placeholder="Ex.: NF 1234 Distribuidora X"></label>
+  </div>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Confirmar</button></div>
+</form></dialog>
+
+<dialog id="dC"><div style="padding:20px">
+  <pre id="cupom" style="font:13px/1.45 ui-monospace,Consolas,monospace;background:#fffef6;color:#111;padding:16px;border-radius:8px;white-space:pre-wrap;margin:0"></pre>
+  <div class="acts" style="margin-top:12px"><button class="g" id="cpC">Copiar cupom</button><button class="y" id="prC">Imprimir de novo</button><button class="p" data-close>Nova venda</button></div>
+</div></dialog>
+
+<dialog id="dX"><div style="padding:20px">
+  <p id="xMsg" style="margin:0 0 16px;font-size:17px"></p>
+  <div class="acts"><button class="g" data-close>Voltar</button><button class="p" id="xOk">Confirmar</button></div>
+</div></dialog>
+
+<pre id="printArea"></pre>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blk);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:50;max-width:90vw"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
