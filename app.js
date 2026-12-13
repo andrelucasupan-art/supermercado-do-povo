@@ -46,16 +46,13 @@ function seed(){
   const em=d=>{const x=new Date();x.setDate(x.getDate()+d);return dkey(x)};
   prod[7].val=em(4);prod[6].val=em(6);
   const users=[{id:uid(),nome:'Dono',papel:'dono',pin:'1234'},{id:uid(),nome:'Caixa 1',papel:'operador',pin:'1111'}];
-  const clientes=[{id:uid(),nome:'Maria da Silva',tel:'(84) 99999-0001',lim:300},{id:uid(),nome:'José Pereira',tel:'(84) 99999-0002',lim:150}];
   const V=[];const formas=['Dinheiro','PIX','PIX','Débito','Crédito'];let n=1;
   for(let d=29;d>=1;d--){const k=3+((d*7)%5);
     for(let i=0;i<k;i++){const dt=new Date();dt.setDate(dt.getDate()-d);dt.setHours(8+((i*3+d)%11),(i*17)%60);
       const its=[];for(let j=0;j<2+(i+d)%4;j++){const p=prod[(i*5+j*3+d)%(prod.length-3)];const q=pesavel(p.un)?r3(0.4+((i+j)%3)*0.35):1+((i+j)%3);its.push({pid:p.id,nome:p.nome,un:p.un,cat:p.cat,q,pr:p.preco,cu:p.custo})}
       const sub=r2(its.reduce((s,x)=>s+x.q*x.pr,0));
       V.push({id:uid(),n:n++,data:dt.toISOString(),its,sub,desc:0,total:sub,pags:[{f:formas[(i+d)%5],v:sub}],troco:0,status:'ok',op:i%2?'Caixa 1':'Dono'})}}
-  const dv=new Date();dv.setDate(dv.getDate()-3);
-  const p0=prod[1];V.push({id:uid(),n:n++,data:dv.toISOString(),its:[{pid:p0.id,nome:p0.nome,un:'UN',cat:p0.cat,q:5,pr:p0.preco,cu:p0.custo}],sub:42.45,desc:0,total:42.45,pags:[{f:'Fiado',v:42.45}],troco:0,status:'ok',op:'Caixa 1',cli:clientes[0].id});
-  return{v:2,prod,vendas:V,movs:[],seq:n,users,clientes,recebs:[],caixas:[],caixa:null,
+  return{v:2,prod,vendas:V,movs:[],seq:n,users,recebs:[],caixas:[],caixa:null,
     cfg:{loja:{nome:'Supermercado do Povo',cnpj:'',end:'',tel:'',rodape:''},descMax:10,balDig:4,balTipo:'preco'}};
 }
 let DB;
@@ -71,11 +68,9 @@ function load(){try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Não foi possível salvar os dados neste navegador')}}
 load();save();
 const P=id=>DB.prod.find(p=>p.id===id);
-const C=id=>DB.clientes.find(c=>c.id===id);
 const user={nome:'',papel:'dono'}; // sem login: mercado de bairro
 function mov(pid,tipo,qtd,mot){DB.movs.unshift({id:uid(),data:new Date().toISOString(),pid,tipo,qtd,mot,u:user?user.nome:''});if(DB.movs.length>3000)DB.movs.length=3000}
 const vendasOk=()=>DB.vendas.filter(v=>v.status==='ok');
-const deve=cid=>r2(vendasOk().filter(v=>v.cli===cid).reduce((s,v)=>s+v.pags.filter(p=>p.f==='Fiado').reduce((a,p)=>a+p.v,0),0)-DB.recebs.filter(r=>r.cli===cid).reduce((s,r)=>s+r.v,0));
 
 /* ---------- Diálogos comuns ---------- */
 let xFn=null;
@@ -85,12 +80,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');i
 function auth(msg,fn){fn()}
 
 /* ---------- Navegação ---------- */
-const views=['pdv','clientes','estoque','painel','produtos','vendas','relatorios','config'];
+const views=['pdv','estoque','painel','produtos','vendas','relatorios','config'];
 function show(){let v=location.hash.slice(1);if(!views.includes(v))v='pdv';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#hNome').textContent=DB.cfg.loja.nome||'Supermercado do Povo';
-  ({pdv:rPdv,clientes:rCli,estoque:rEst,painel:rPainel,produtos:rProd,vendas:rVendas,relatorios:rRel,config:rCfg})[v]();
+  ({pdv:rPdv,estoque:rEst,painel:rPainel,produtos:rProd,vendas:rVendas,relatorios:rRel,config:rCfg})[v]();
   if(v==='pdv'&&DB.caixa)setTimeout(()=>$('#busca').focus(),0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v};
 addEventListener('hashchange',show);
@@ -98,7 +93,7 @@ const tick=()=>$('#clock').textContent=new Date().toLocaleString('pt-BR',{weekda
 
 /* ---------- Abertura / fechamento de caixa ---------- */
 function rPdv(){const ab=!!DB.caixa;$('#cxFechado').hidden=ab;$('#cxAberto').hidden=!ab;
-  if(ab){$('#cxHora').textContent=dataH(DB.caixa.abertura);rCart();rCliSel()}
+  if(ab){$('#cxHora').textContent=dataH(DB.caixa.abertura);rCart()}
   else setTimeout(()=>$('#trocoIni').focus(),0)}
 $('#abrirCx').onclick=()=>{const t=r2(+$('#trocoIni').value||0);
   DB.caixa={id:uid(),abertura:new Date().toISOString(),op:user.nome,troco:t,movs:[]};save();toast('Caixa aberto com '+brl(t)+' de troco');rPdv();$('#busca').focus()};
@@ -106,10 +101,9 @@ function resumoCx(cx){
   const vs=vendasOk().filter(v=>v.caixa===cx.id);const por={};
   vs.forEach(v=>v.pags.forEach(p=>por[p.f]=r2((por[p.f]||0)+p.v)));
   const trocoDado=r2(vs.reduce((s,v)=>s+(v.troco||0),0));
-  const rec=DB.recebs.filter(r=>r.caixa===cx.id);const recDin=r2(rec.filter(r=>r.f==='Dinheiro').reduce((s,r)=>s+r.v,0));
   const sang=r2(cx.movs.filter(m=>m.t==='Sangria').reduce((s,m)=>s+m.v,0)),sup=r2(cx.movs.filter(m=>m.t==='Suprimento').reduce((s,m)=>s+m.v,0));
   const din=por['Dinheiro']||0;
-  return{vs,por,rec,recDin,sang,sup,vendido:r2(vs.reduce((s,v)=>s+v.total,0)),esperado:r2(cx.troco+din+recDin+sup-sang),trocoDado}}
+  return{vs,por,sang,sup,vendido:r2(vs.reduce((s,v)=>s+v.total,0)),esperado:r2(cx.troco+din+sup-sang),trocoDado}}
 $('#btSangria').onclick=()=>{$('#formSang').reset();$('#dSang').showModal()};
 $('#formSang').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,t=f.t.value,v=r2(+f.v.value),m=f.m.value.trim();
   const fz=()=>{DB.caixa.movs.push({t,v,m,data:new Date().toISOString(),u:user.nome});save();$('#dSang').close();
@@ -117,7 +111,7 @@ $('#formSang').addEventListener('submit',e=>{e.preventDefault();const f=e.target
   t==='Sangria'?auth('Sangria de '+brl(v)+' precisa da autorização do dono.',fz):fz()});
 $('#btFechar').onclick=()=>{if(cart.length)return toast('Finalize ou cancele a venda antes de fechar o caixa');
   const r=resumoCx(DB.caixa);
-  const linhas=[['Troco inicial',DB.caixa.troco],...['Dinheiro','PIX','Débito','Crédito','Fiado'].map(f=>['Vendas em '+f,r.por[f]||0]),['Fiado recebido em dinheiro',r.recDin],['Suprimentos',r.sup],['Sangrias',-r.sang]];
+  const linhas=[['Troco inicial',DB.caixa.troco],...['Dinheiro','PIX','Débito','Crédito'].map(f=>['Vendas em '+f,r.por[f]||0]),['Suprimentos',r.sup],['Sangrias',-r.sang]];
   $('#fechB').innerHTML=linhas.map(l=>`<tr><td>${esc(l[0])}</td><td class="num">${brl(l[1])}</td></tr>`).join('')+`<tr><td><b>Dinheiro que deve ter na gaveta</b></td><td class="num"><b>${brl(r.esperado)}</b></td></tr>`;
   $('#formFech').reset();$('#fechDif').textContent='';$('#dFech').showModal()};
 $('#formFech').elements.cont.oninput=e=>{const r=resumoCx(DB.caixa),d=r2((+e.target.value||0)-r.esperado);
@@ -127,14 +121,15 @@ $('#formFech').addEventListener('submit',e=>{e.preventDefault();const cont=r2(+e
   DB.caixas.unshift(cx);DB.caixa=null;save();$('#dFech').close();
   let s=`${cab()}${'-'.repeat(36)}\nFECHAMENTO DE CAIXA\nAbertura:   ${new Date(cx.abertura).toLocaleString('pt-BR')}\nFechamento: ${new Date(cx.fechamento).toLocaleString('pt-BR')}\n${'-'.repeat(36)}\n${pad('Vendas',String(r.vs.length))}\n`;
   Object.entries(r.por).forEach(([f,v])=>s+=pad(f,brl(v))+'\n');
-  s+=`${pad('TOTAL VENDIDO',brl(r.vendido))}\n${'-'.repeat(36)}\n${pad('Troco inicial',brl(cx.troco))}\n${pad('Fiado recebido (din.)',brl(r.recDin))}\n${pad('Suprimentos',brl(r.sup))}\n${pad('Sangrias','-'+brl(r.sang))}\n${pad('Esperado na gaveta',brl(r.esperado))}\n${pad('Contado',brl(cont))}\n${pad('Diferença',brl(cx.dif))}\n${'-'.repeat(36)}\n`;
+  s+=`${pad('TOTAL VENDIDO',brl(r.vendido))}\n${'-'.repeat(36)}\n${pad('Troco inicial',brl(cx.troco))}\n${pad('Suprimentos',brl(r.sup))}\n${pad('Sangrias','-'+brl(r.sang))}\n${pad('Esperado na gaveta',brl(r.esperado))}\n${pad('Contado',brl(cont))}\n${pad('Diferença',brl(cx.dif))}\n${'-'.repeat(36)}\n`;
   mostrarCupom(s);imprimir(s);rPdv()});
 
 /* ---------- Caixa (venda) ---------- */
 let cart=[],forma='Dinheiro',pags=[],sel=-1,matches=[],lastPid=null,descAut=false;
 const precoUnit=(p,q)=>p&&p.atq>0&&p.atp>0&&q>=p.atq?p.atp:(p?p.preco:0);
-function find(t){t=t.toLowerCase();if(!t)return[];const ex=DB.prod.filter(p=>p.cod.toLowerCase()===t);if(ex.length)return ex;
-  return DB.prod.filter(p=>p.nome.toLowerCase().includes(t)||p.cod.startsWith(t)).slice(0,8)}
+const sa=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); // busca sem acento
+function find(t){t=sa(t);if(!t)return[];const ex=DB.prod.filter(p=>sa(p.cod)===t);if(ex.length)return ex;
+  return DB.prod.filter(p=>sa(p.nome).includes(t)||p.cod.startsWith(t)).slice(0,8)}
 function balanca(cod){ // etiqueta de balança: 2 + código + valor + dígito
   if(!/^2\d{12}$/.test(cod))return null;const n=+DB.cfg.balDig||4;const pc=cod.substr(1,n),val=+cod.substr(7,5);
   const p=DB.prod.find(x=>pesavel(x.un)&&/^\d+$/.test(x.cod)&&+x.cod===+pc);if(!p||!val)return null;
@@ -176,15 +171,10 @@ function rCart(){
   $('#tItens').textContent=cart.length+' / '+qf(vol);$('#tSub').textContent=brl(sub());$('#tTotal').textContent=brl(total());rPag()}
 function rPag(){
   $('#pay').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===forma));
-  $('#cliBox').hidden=forma!=='Fiado';
-  $('#pags').innerHTML=pags.map((p,i)=>`<li><span>${esc(p.f)}${p.cli?' · '+esc(C(p.cli)?.nome||''):''}</span><span>${brl(p.v)} <button type="button" data-rp="${i}">tirar</button></span></li>`).join('');
+  $('#pags').innerHTML=pags.map((p,i)=>`<li><span>${esc(p.f)}</span><span>${brl(p.v)} <button type="button" data-rp="${i}">tirar</button></span></li>`).join('');
   $('#restBox').hidden=!pags.length;$('#tRest').textContent=brl(falta());
   const din=forma==='Dinheiro';$('#lbReceb').textContent=din?'Valor recebido (R$)':'Valor nesta forma (R$) — vazio = o que falta';
-  const r=+$('#receb').value||0;$('#trocoBox').hidden=!din;$('#troco').textContent=brl(din&&r>falta()?r-falta():0);
-  if(forma==='Fiado')rCliInfo()}
-function rCliSel(){const v=$('#cliSel').value;$('#cliSel').innerHTML='<option value="">Escolha o cliente…</option>'+DB.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');$('#cliSel').value=v}
-function rCliInfo(){const c=C($('#cliSel').value);$('#cliInfo').textContent=c?`Deve ${brl(deve(c.id))} · limite ${brl(c.lim)} · disponível ${brl(Math.max(0,c.lim-deve(c.id)))}`:'Cadastre clientes na aba Clientes.'}
-$('#cliSel').onchange=rCliInfo;
+  const r=+$('#receb').value||0;$('#trocoBox').hidden=!din;$('#troco').textContent=brl(din&&r>falta()?r-falta():0)}
 let editQ=()=>{const i=cart.findIndex(x=>x.pid===lastPid);const inp=$(`#cartB input[data-i="${i<0?cart.length-1:i}"]`);if(inp){inp.focus();inp.select()}};
 $('#cartB').addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select()});
 $('#cartB').addEventListener('keydown',e=>{if(e.target.matches('input')&&e.key==='Enter'){e.preventDefault();e.target.blur();$('#busca').focus()}});
@@ -192,30 +182,24 @@ $('#cartB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=
   if(b.dataset.a==='+')x.q=r3(x.q+st);if(b.dataset.a==='-')x.q=r3(x.q-st);if(b.dataset.a==='x'||x.q<=0)cart.splice(i,1);rCart()};
 $('#cartB').onchange=e=>{const i=+e.target.dataset.i,q=parseFloat(e.target.value.replace(',','.'));if(q>0){cart[i].q=r3(q);lastPid=cart[i].pid}else cart.splice(i,1);rCart()};
 $('#desc').oninput=()=>{descAut=false;rCart()};$('#receb').oninput=rPag;
-$('#pay').onclick=e=>{const b=e.target.closest('button');if(!b)return;forma=b.dataset.p;rPag();(forma==='Fiado'?$('#cliSel'):$('#receb')).focus()};
+$('#pay').onclick=e=>{const b=e.target.closest('button');if(!b)return;forma=b.dataset.p;rPag();$('#receb').focus()};
 $('#pags').onclick=e=>{const b=e.target.closest('[data-rp]');if(b){pags.splice(+b.dataset.rp,1);rPag()}};
-function validaFiado(v){const c=C($('#cliSel').value);if(!c){toast('Escolha o cliente do fiado');$('#cliSel').focus();return null}
-  const ja=pags.filter(p=>p.cli===c.id).reduce((s,p)=>s+p.v,0);
-  if(deve(c.id)+ja+v>c.lim+0.001){toast(`${c.nome} passaria do limite de ${brl(c.lim)}`);return null}return c}
 $('#dividir').onclick=()=>{if(!cart.length)return toast('Nenhum item na venda');const f=falta();if(f<=0)return toast('Já está tudo pago');
   let v=r2(+$('#receb').value||0);if(!v)return toast('Digite quanto vai pagar nesta forma');if(v>=f)return toast('Esse valor já paga tudo: é só finalizar (F4)');
-  const p={f:forma,v};if(forma==='Fiado'){const c=validaFiado(v);if(!c)return;p.cli=c.id}
-  pags.push(p);$('#receb').value='';forma=forma==='Dinheiro'?'PIX':'Dinheiro';rPag();$('#receb').focus();toast('Agora escolha como paga o restante: '+brl(falta()))};
+  pags.push({f:forma,v});$('#receb').value='';forma=forma==='Dinheiro'?'PIX':'Dinheiro';rPag();$('#receb').focus();toast('Agora escolha como paga o restante: '+brl(falta()))};
 function finalizar(){
   if(!DB.caixa)return toast('Abra o caixa primeiro');
   if(!cart.length)return toast('Nenhum item na venda');
   const f=falta(),ps=pags.map(p=>({...p}));let troco=0;
   if(f>0){const r=r2(+$('#receb').value||0);
     if(forma==='Dinheiro'){if(r&&r<f)return toast(`Valor recebido menor que o que falta (${brl(f)}). Use Dividir para pagar parte em outra forma.`);troco=r?r2(r-f):0;ps.push({f:'Dinheiro',v:f})}
-    else if(forma==='Fiado'){const c=validaFiado(f);if(!c)return;ps.push({f:'Fiado',v:f,cli:c.id})}
     else{if(r&&r<f)return toast(`Valor menor que o que falta (${brl(f)}). Use Dividir.`);ps.push({f:forma,v:f})}}
-  const fiado=ps.find(p=>p.f==='Fiado');
   const its=cart.map(x=>({pid:x.pid,nome:x.nome,un:x.un,cat:x.cat,q:x.q,pr:linhaPr(x),cu:x.cu}));
-  const v={id:uid(),n:DB.seq++,data:new Date().toISOString(),its,sub:sub(),desc:desc(),total:total(),pags:ps.map(p=>({f:p.f,v:p.v})),troco,status:'ok',op:user.nome,caixa:DB.caixa.id,cli:fiado?fiado.cli:undefined,receb:ps.filter(p=>p.f==='Dinheiro').reduce((s,p)=>s+p.v,0)+troco};
+  const v={id:uid(),n:DB.seq++,data:new Date().toISOString(),its,sub:sub(),desc:desc(),total:total(),pags:ps.map(p=>({f:p.f,v:p.v})),troco,status:'ok',op:user.nome,caixa:DB.caixa.id,receb:ps.filter(p=>p.f==='Dinheiro').reduce((s,p)=>s+p.v,0)+troco};
   v.its.forEach(x=>{const p=P(x.pid);if(p){p.est=r3(p.est-x.q);mov(p.id,'Venda',-x.q,'Venda nº '+v.n)}});
   DB.vendas.push(v);save();
   const s=cupomTxt(v);mostrarCupom(s);imprimir(s);
-  cart=[];pags=[];forma='Dinheiro';descAut=false;$('#desc').value=0;$('#receb').value='';$('#cliSel').value='';rCart()}
+  cart=[];pags=[];forma='Dinheiro';descAut=false;$('#desc').value=0;$('#receb').value='';rCart()}
 const L=36,ln='-'.repeat(L),pad=(a,b)=>a+' '.repeat(Math.max(1,L-a.length-b.length))+b;
 const centro=t=>' '.repeat(Math.max(0,Math.floor((L-t.length)/2)))+t;
 function cab(){const l=DB.cfg.loja;let s=centro((l.nome||'Supermercado do Povo').toUpperCase())+'\n';
@@ -228,7 +212,6 @@ function cupomTxt(v){
   s+=pad('TOTAL',brl(v.total))+'\n';
   v.pags.forEach(p=>s+=pad(p.f,brl(p.v))+'\n');
   if(v.troco)s+=pad('Recebido em dinheiro',brl(v.receb))+'\n'+pad('Troco',brl(v.troco))+'\n';
-  if(v.cli){const c=C(v.cli);s+=ln+'\nFIADO: '+(c?c.nome:'')+'\n'+pad('Saldo devedor',brl(deve(v.cli)))+'\n\n\nAssinatura: ____________________\n'}
   s+=ln+'\n';if(DB.cfg.loja.rodape)s+=centro(DB.cfg.loja.rodape.slice(0,L))+'\n';return s}
 function mostrarCupom(s){$('#cupom').textContent=s;$('#dC').showModal()}
 function imprimir(t){$('#printArea').textContent=t;setTimeout(()=>{try{window.print()}catch(e){toast('Impressão não disponível aqui')}},120)}
@@ -255,36 +238,12 @@ addEventListener('keydown',e=>{
   else if(k==='F2')go(()=>$('#busca').focus());
   else if(k==='F3')go(editQ);
   else if(k==='F4')go(finalizar);
-  else if(k==='F5')go(()=>{const fs=['Dinheiro','PIX','Débito','Crédito','Fiado'];forma=fs[(fs.indexOf(forma)+1)%fs.length];rPag();toast('Pagamento: '+forma)});
+  else if(k==='F5')go(()=>{const fs=['Dinheiro','PIX','Débito','Crédito'];forma=fs[(fs.indexOf(forma)+1)%fs.length];rPag();toast('Pagamento: '+forma)});
   else if(k==='F6')go(()=>{$('#desc').focus();$('#desc').select()});
   else if(k==='F7')go(()=>$('#btConsulta').click());
   else if(k==='F8')go(()=>$('#btSangria').click());
   else if(k==='F9')go(()=>$('#btFechar').click());
   else if(k==='Escape'&&cart.length)go(()=>$('#canc').click())});
-
-/* ---------- Clientes / fiado ---------- */
-function rCli(){const f=$('#fCli').value.toLowerCase();const L2=DB.clientes.filter(c=>!f||c.nome.toLowerCase().includes(f)).sort((a,b)=>deve(b.id)-deve(a.id));
-  const tot=r2(DB.clientes.reduce((s,c)=>s+Math.max(0,deve(c.id)),0));
-  $('#cliK').innerHTML=[['hot',brl(tot),'Total a receber do fiado'],['',DB.clientes.filter(c=>deve(c.id)>0).length,'Clientes devendo'],['',DB.clientes.length,'Clientes cadastrados']].map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
-  $('#tCli').innerHTML=L2.map(c=>{const d=deve(c.id);return`<tr><td><b>${esc(c.nome)}</b></td><td>${esc(c.tel)}</td><td class="num">${brl(c.lim)}</td><td class="num" style="color:${d>0?'var(--red)':'inherit'}"><b>${brl(d)}</b>${d>c.lim?' <span class="tag t-zero">acima do limite</span>':''}</td><td><button class="p mini" data-rec="${c.id}">Receber</button> <button class="g mini" data-hist="${c.id}">Extrato</button> <button class="g mini" data-ed="${c.id}">Editar</button></td></tr>`}).join('')||'<tr><td colspan="5" class="note">Nenhum cliente cadastrado.</td></tr>'}
-$('#fCli').oninput=rCli;
-let cliEd=null;
-function openCli(c){cliEd=c?c.id:null;const f=$('#formCli');f.reset();$('#dClit').textContent=c?'Editar cliente':'Novo cliente';if(c){f.elements.nome.value=c.nome;f.elements.tel.value=c.tel||'';f.elements.lim.value=c.lim}$('#dCli').showModal()}
-$('#novoCli').onclick=()=>openCli();
-$('#formCli').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements;const d={nome:f.nome.value.trim(),tel:f.tel.value.trim(),lim:r2(+f.lim.value||0)};
-  const fz=()=>{if(cliEd)Object.assign(C(cliEd),d);else DB.clientes.push({id:uid(),...d});save();$('#dCli').close();rCli();rCliSel();toast('Cliente salvo')};
-  cliEd&&d.lim>C(cliEd).lim?auth('Aumentar o limite de fiado precisa do dono.',fz):fz()});
-let cliRec=null;
-$('#tCli').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.ed)openCli(C(b.dataset.ed));
-  if(b.dataset.rec){cliRec=b.dataset.rec;const c=C(cliRec);$('#formRec').reset();$('#recInfo').textContent=`${c.nome} deve ${brl(deve(c.id))}.`;$('#formRec').elements.v.value=Math.max(0,deve(c.id)).toFixed(2);$('#dRec').showModal()}
-  if(b.dataset.hist){const c=C(b.dataset.hist);$('#hTit').textContent='Extrato de '+c.nome+' — deve '+brl(deve(c.id));
-    const ev=[...vendasOk().filter(v=>v.cli===c.id).map(v=>({d:v.data,o:'Compra nº '+v.n+' (fiado)',v:v.pags.filter(p=>p.f==='Fiado').reduce((s,p)=>s+p.v,0)})),...DB.recebs.filter(r=>r.cli===c.id).map(r=>({d:r.data,o:'Pagamento ('+r.f+')',v:-r.v}))].sort((a,b)=>b.d.localeCompare(a.d));
-    $('#hB').innerHTML=ev.map(x=>`<tr><td>${dataH(x.d)}</td><td>${esc(x.o)}</td><td class="num" style="color:${x.v<0?'var(--ok)':'inherit'}">${brl(x.v)}</td></tr>`).join('')||'<tr><td colspan="3" class="note">Sem movimentação.</td></tr>';$('#dHist').showModal()}};
-$('#formRec').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,v=r2(+f.v.value),c=C(cliRec);if(!(v>0))return;
-  const r={id:uid(),cli:c.id,v,f:f.f.value,data:new Date().toISOString(),u:user.nome,caixa:DB.caixa?DB.caixa.id:null};DB.recebs.push(r);save();$('#dRec').close();rCli();
-  const s=`${cab()}${ln}\nRECIBO DE PAGAMENTO - FIADO\n${new Date().toLocaleString('pt-BR')}\n${ln}\nCliente: ${c.nome}\n${pad('Valor pago',brl(v))}\n${pad('Forma',r.f)}\n${pad('Saldo restante',brl(deve(c.id)))}\n${ln}\n`;
-  mostrarCupom(s);imprimir(s)});
 
 /* ---------- Painel ---------- */
 function bars(el,rows,fmt){const mx=Math.max(1,...rows.map(r=>Math.abs(r[1])));
@@ -405,8 +364,8 @@ $('#bkBaixar').onclick=()=>baixar('backup-supermercado-'+dkey(new Date())+'.json
 $('#bkRest').onclick=()=>$('#bkFile').click();
 $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text());if(!Array.isArray(d.prod))throw 0}catch(x){return toast('Esse arquivo não é um backup do sistema')}
   ask(`Restaurar o backup "${f.name}"? Os dados atuais serão substituídos.`,()=>{DB=migrar(d);save();toast('Backup restaurado');show()})};
-$('#zerar').onclick=()=>ask('Apagar TODOS os produtos, vendas, clientes e caixas? Faça um backup antes. As configurações ficam.',()=>{
-  DB={...DB,prod:[],vendas:[],movs:[],seq:1,clientes:[],recebs:[],caixas:[],caixa:null};save();cart=[];pags=[];show();toast('Sistema zerado')});
+$('#zerar').onclick=()=>ask('Apagar TODOS os produtos, vendas e caixas? Faça um backup antes. As configurações ficam.',()=>{
+  DB={...DB,prod:[],vendas:[],movs:[],seq:1,recebs:[],caixas:[],caixa:null};save();cart=[];pags=[];show();toast('Sistema zerado')});
 
 /* ---------- Início ---------- */
 show();
