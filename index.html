@@ -21,7 +21,6 @@
 </header>
 <nav id="nav">
   <button data-v="pdv">Caixa</button>
-  <button data-v="clientes">Clientes</button>
   <button data-v="estoque">Estoque</button>
   <button data-v="painel">Painel</button>
   <button data-v="produtos">Produtos</button>
@@ -73,9 +72,7 @@
         <div class="pay" id="pay">
           <button data-p="Dinheiro" aria-pressed="true">Dinheiro</button><button data-p="PIX">PIX</button>
           <button data-p="Débito">Débito</button><button data-p="Crédito">Crédito</button>
-          <button data-p="Fiado" style="grid-column:1/-1">Fiado (caderneta)</button>
         </div>
-        <div id="cliBox" hidden><label for="cliSel">Cliente do fiado</label><select id="cliSel"></select><p class="note" id="cliInfo" style="color:#bbb;margin:4px 0 0"></p></div>
         <ul class="pags" id="pags"></ul>
         <div class="l" id="restBox" hidden><span>Falta pagar</span><span class="rest" id="tRest"></span></div>
         <label for="receb" id="lbReceb">Valor recebido (R$)</label>
@@ -87,14 +84,6 @@
       </div>
     </div>
   </div>
-</section>
-
-<!-- CLIENTES / FIADO -->
-<section class="view" id="v-clientes">
-  <div class="hd"><h2>Clientes e fiado</h2><button class="p" id="novoCli">+ Novo cliente</button></div>
-  <div class="kpis" id="cliK"></div>
-  <div class="row" style="margin-bottom:12px"><input id="fCli" placeholder="Buscar cliente" style="flex:1 1 260px"></div>
-  <div class="card scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Telefone</th><th class="num">Limite</th><th class="num">Deve</th><th></th></tr></thead><tbody id="tCli"></tbody></table></div>
 </section>
 
 <!-- PAINEL -->
@@ -232,32 +221,6 @@
   </div>
   <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Confirmar</button></div>
 </form></dialog>
-
-<dialog id="dCli"><form method="dialog" id="formCli">
-  <h3 id="dClit" style="font-size:24px">Novo cliente</h3>
-  <div class="f">
-    <label class="w">Nome<input name="nome" required></label>
-    <label>Telefone<input name="tel" inputmode="tel"></label>
-    <label>Limite de fiado (R$)<input name="lim" type="number" min="0" step="0.01" value="200"></label>
-  </div>
-  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Salvar</button></div>
-</form></dialog>
-
-<dialog id="dRec"><form method="dialog" id="formRec">
-  <h3 style="font-size:24px">Receber pagamento do fiado</h3>
-  <p id="recInfo"></p>
-  <div class="f">
-    <label>Valor (R$)<input name="v" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
-    <label>Forma<select name="f"><option>Dinheiro</option><option>PIX</option><option>Débito</option><option>Crédito</option></select></label>
-  </div>
-  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Receber</button></div>
-</form></dialog>
-
-<dialog id="dHist"><div style="padding:20px">
-  <h3 id="hTit" style="font-size:22px"></h3>
-  <div class="scroll" style="max-height:60vh;margin-top:10px"><table><thead><tr><th>Data</th><th>O quê</th><th class="num">Valor</th></tr></thead><tbody id="hB"></tbody></table></div>
-  <div class="acts" style="margin-top:12px"><button class="p" data-close>Fechar</button></div>
-</div></dialog>
 
 <dialog id="dSang"><form method="dialog" id="formSang">
   <h3 style="font-size:24px">Sangria ou suprimento</h3>
