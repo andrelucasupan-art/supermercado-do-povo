@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retaguarda — Supermercado do Povo</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="icon" href="../icon.png">
+<meta name="theme-color" content="#c91b1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="login" id="login" hidden><div class="box"></div></div>
+
+<header>
+  <img src="../logo.jpg" alt="Logo Supermercado do Povo">
+  <div class="t"><h1 id="hNome">Supermercado do Povo</h1><small>Retaguarda · produtos, estoque e gestão</small></div>
+  <div id="clock" style="font-family:Rubik;font-weight:700"></div>
+  <button class="sair" id="sair" type="button">Sair</button>
+</header>
+<nav id="nav">
+  <button data-v="painel">Painel</button>
+  <button data-v="produtos">Produtos</button>
+  <button data-v="entradas">Entradas</button>
+  <button data-v="estoque">Estoque</button>
+  <button data-v="vendas">Vendas</button>
+  <button data-v="relatorios">Relatórios</button>
+  <button data-v="config">Configurações</button>
+</nav>
+
+<main>
+<!-- PAINEL -->
+<section class="view" id="v-painel">
+  <div class="hd"><h2>Hoje no mercado</h2><button class="g mini" data-recarregar>Atualizar</button></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="two">
+    <div class="card"><h3>Faturamento dos últimos 7 dias</h3><div id="g7" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Precisa repor</h3><div id="repor" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Vencendo em até 7 dias</h3><div id="vencer" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Vendas por forma de pagamento (hoje)</h3><div id="formas" style="margin-top:12px"></div></div>
+  </div>
+</section>
+
+<!-- PRODUTOS -->
+<section class="view" id="v-produtos">
+  <div class="hd"><h2>Produtos</h2>
+    <div class="row">
+      <button class="g" id="impCsv">Importar planilha</button>
+      <button class="g" id="expCsv">Exportar planilha</button>
+      <button class="p" id="novoP">+ Novo produto</button>
+      <input type="file" id="fileCsv" accept=".csv,.txt" hidden>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:12px"><input id="fP" placeholder="Buscar por nome, código ou categoria" style="flex:1 1 260px"><select id="fCat" style="flex:0 1 200px"></select><select id="fAtivo" style="flex:0 1 160px"><option value="1">Ativos</option><option value="0">Desativados</option></select></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Margem</th><th class="num">Estoque</th><th></th></tr></thead><tbody id="tP"><tr><td colspan="8" class="carreg">Carregando…</td></tr></tbody></table></div>
+  <p class="note">Planilha: colunas codigo; nome; categoria; unidade; custo; preco; estoque; minimo (separadas por ponto e vírgula ou vírgula). Produtos com o mesmo código são atualizados.</p>
+</section>
+
+<!-- ENTRADAS -->
+<section class="view" id="v-entradas">
+  <div class="hd"><h2>Entradas de mercadoria</h2>
+    <div class="row"><button class="g" id="entSem">+ Entrada sem nota</button><button class="p" id="entNota">+ Entrada com nota fiscal</button></div>
+  </div>
+  <p class="note" style="margin-top:-4px">Com nota: lance vários produtos de uma vez com número da nota e fornecedor. Sem nota: um produto por vez, só com a quantidade.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Nota</th><th>Fornecedor</th><th>Emissão</th><th class="num">Valor</th><th>Lançada em</th><th></th></tr></thead><tbody id="tN"></tbody></table></div>
+  <h3 class="sec">Entradas sem nota (últimas)</h3>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Data</th><th>Produto</th><th class="num">Qtd</th><th>Motivo</th></tr></thead><tbody id="tES"></tbody></table></div>
+</section>
+
+<!-- ESTOQUE -->
+<section class="view" id="v-estoque">
+  <div class="hd"><h2>Controle de estoque</h2><button class="p" id="movE">Saída / ajuste</button></div>
+  <div class="kpis" id="eK"></div>
+  <div class="row" style="margin-bottom:12px"><input id="fE" placeholder="Buscar produto ou bipar código" style="flex:1 1 260px"><select id="fSt" style="flex:0 1 200px"><option value="">Todos</option><option value="low">Estoque baixo</option><option value="zero">Zerado</option></select></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Atual</th><th class="num">Mínimo</th><th>Situação</th><th class="num">Valor em estoque</th><th></th></tr></thead><tbody id="tE"></tbody></table></div>
+  <h3 class="sec">Últimas movimentações</h3>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd</th><th>Motivo</th></tr></thead><tbody id="tM"></tbody></table></div>
+</section>
+
+<!-- VENDAS -->
+<section class="view" id="v-vendas">
+  <div class="hd"><h2>Vendas</h2><input id="fD" type="date" style="width:auto"></div>
+  <div class="kpis" id="vK"></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Nº</th><th>Hora</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody id="tV"></tbody></table></div>
+  <h3 class="sec">Fechamentos de caixa</h3>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Caixa</th><th>Abertura</th><th>Fechamento</th><th class="num">Vendido</th><th class="num">Dinheiro esperado</th><th class="num">Contado</th><th class="num">Diferença</th></tr></thead><tbody id="tCx"></tbody></table></div>
+</section>
+
+<!-- RELATÓRIOS -->
+<section class="view" id="v-relatorios">
+  <div class="hd"><h2>Relatórios</h2>
+    <select id="rPer" style="width:auto"><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="mes">Este mês</option></select>
+  </div>
+  <div class="kpis" id="rK"></div>
+  <div class="two">
+    <div class="card"><h3>Lucro por categoria</h3><div id="rCat" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Faturamento por dia</h3><div id="rDia" style="margin-top:12px"></div></div>
+  </div>
+  <h3 class="sec">Curva ABC — o que traz o dinheiro</h3>
+  <p class="note" style="margin-top:-6px">A = produtos que somam 80% do faturamento · B = os próximos 15% · C = o resto.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Qtd vendida</th><th class="num">Faturamento</th><th class="num">Lucro</th><th class="num">% acumulado</th><th>Classe</th></tr></thead><tbody id="rAbc"></tbody></table></div>
+  <h3 class="sec">Produtos parados no período</h3>
+  <p class="note" style="margin-top:-6px">Têm estoque, mas não venderam nenhuma unidade.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Produto</th><th class="num">Estoque</th><th class="num">Dinheiro parado (custo)</th></tr></thead><tbody id="rPar"></tbody></table></div>
+</section>
+
+<!-- CONFIGURAÇÕES -->
+<section class="view" id="v-config">
+  <div class="hd"><h2>Configurações</h2></div>
+  <div class="cfg">
+    <form class="card" id="fLoja">
+      <h3>Dados da loja (saem no cupom)</h3>
+      <div class="f" style="grid-template-columns:minmax(0,1fr)">
+        <label>Nome<input name="nome"></label>
+        <label>CNPJ<input name="cnpj"></label>
+        <label>Endereço<input name="endereco"></label>
+        <label>Telefone<input name="telefone"></label>
+        <label>Mensagem no fim do cupom (opcional)<input name="rodape"></label>
+      </div>
+      <button class="p">Salvar</button>
+    </form>
+    <form class="card" id="fBal">
+      <h3>Balança</h3>
+      <div class="f" style="grid-template-columns:minmax(0,1fr)">
+        <label>Dígitos do código do produto na etiqueta<select name="digitos"><option value="4">4 dígitos (2 CCCC …)</option><option value="5">5 dígitos (2 CCCCC …)</option></select></label>
+        <label>A etiqueta traz<select name="tipo"><option value="preco">O preço total</option><option value="peso">O peso (gramas)</option></select></label>
+      </div>
+      <button class="p">Salvar</button>
+      <p class="note">Produtos de balança: cadastre com unidade KG e com o mesmo código da balança (ex.: 0001).</p>
+    </form>
+    <div class="card">
+      <h3>Backup</h3>
+      <p class="note">Os dados ficam guardados no Supabase. Para ter uma cópia sua também, baixe o backup de vez em quando.</p>
+      <button class="p" id="bkBaixar" style="margin-top:8px">Baixar backup</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- Diálogos -->
+<dialog id="dP"><form method="dialog" id="formP">
+  <h3 id="dPt" style="font-size:24px">Novo produto</h3>
+  <div class="f">
+    <label>Código de barras<input name="codigo" required inputmode="numeric"></label>
+    <label>Categoria<input name="categoria" list="cats" required></label>
+    <label class="w">Nome do produto<input name="nome" required></label>
+    <label>Unidade<select name="unidade"><option>UN</option><option>KG</option><option>L</option><option>CX</option><option>PCT</option></select></label>
+    <label>Estoque mínimo<input name="minimo" type="number" step="0.001" min="0" value="5"></label>
+    <label>Preço de custo (R$)<input name="custo" type="number" step="0.01" min="0" required></label>
+    <label>Preço de venda (R$)<input name="preco" type="number" step="0.01" min="0" required></label>
+    <label>Atacado: a partir de (qtd)<input name="atacado_qtd" type="number" step="0.001" min="0" placeholder="Opcional"></label>
+    <label>Preço de atacado (R$)<input name="atacado_preco" type="number" step="0.01" min="0" placeholder="Opcional"></label>
+    <label class="w">Validade do lote atual<input name="validade" type="date"></label>
+  </div>
+  <p class="note" id="marg"></p>
+  <p class="note" id="pNota">O estoque entra pela aba Entradas (com ou sem nota).</p>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Salvar</button></div>
+</form></dialog>
+<datalist id="cats"></datalist>
+<datalist id="forns"></datalist>
+
+<dialog id="dNota" style="width:min(980px,96vw)"><form method="dialog" id="formNota" style="padding:20px">
+  <h3 style="font-size:24px">Entrada com nota fiscal</h3>
+  <div class="f" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <label>Nº da nota<input name="numero" required></label>
+    <label style="grid-column:span 2">Fornecedor<input name="fornecedor" list="forns" required></label>
+    <label>Data de emissão<input name="data_emissao" type="date"></label>
+    <label>Valor total da nota (R$)<input name="valor_total" type="number" step="0.01" min="0" placeholder="Opcional"></label>
+    <label style="grid-column:span 3">Observação<input name="obs" placeholder="Opcional"></label>
+  </div>
+  <div class="row" style="margin:4px 0 10px"><input id="nBusca" placeholder="Bipe o código ou digite o nome do produto e aperte Enter" autocomplete="off" style="flex:1 1 300px"><button type="button" class="g" id="nNovoP">Produto novo</button></div>
+  <div class="scroll" style="max-height:40vh"><table class="nitens"><thead><tr><th>Produto</th><th style="width:130px">Quantidade</th><th style="width:150px">Custo unit. (R$)</th><th class="num" style="width:120px">Subtotal</th><th></th></tr></thead><tbody id="nB"></tbody></table></div>
+  <p id="nTot" style="font-weight:600;margin:10px 0 0"></p>
+  <p class="note">O custo digitado atualiza o preço de custo do produto. Deixe em branco para manter o atual.</p>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Lançar nota e dar entrada</button></div>
+</form></dialog>
+
+<dialog id="dNI"><div style="padding:20px">
+  <h3 id="niT" style="font-size:22px"></h3>
+  <div class="scroll" style="max-height:60vh;margin-top:10px"><table><thead><tr><th>Produto</th><th class="num">Qtd</th><th class="num">Custo</th></tr></thead><tbody id="niB"></tbody></table></div>
+  <div class="acts" style="margin-top:12px"><button class="p" data-close>Fechar</button></div>
+</div></dialog>
+
+<dialog id="dM"><form method="dialog" id="formM">
+  <h3 id="dMt" style="font-size:24px">Movimentar estoque</h3>
+  <div class="f">
+    <label class="w">Código de barras ou nome<input id="mBusca" placeholder="Bipe o código ou digite o nome e aperte Enter" autocomplete="off"></label>
+    <label class="w">Produto<select name="pid" required></select></label>
+    <label>Tipo<select name="tipo"><option value="Entrada">Entrada sem nota</option><option value="Saída">Saída (perda/vencido/uso)</option><option value="Ajuste">Ajuste (contagem)</option></select></label>
+    <label><span id="lQ">Quantidade</span><input name="qtd" type="number" step="0.001" min="0" required></label>
+    <label class="w">Motivo / observação<input name="mot" placeholder="Ex.: compra no atacarejo, produto vencido"></label>
+  </div>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Confirmar</button></div>
+</form></dialog>
+
+<dialog id="dC"><div style="padding:20px">
+  <pre id="cupom" style="font:13px/1.45 ui-monospace,Consolas,monospace;background:#fffef6;color:#111;padding:16px;border-radius:8px;white-space:pre-wrap;margin:0;max-height:60vh;overflow:auto"></pre>
+  <div class="acts" style="margin-top:12px"><button class="y" id="prC">Imprimir</button><button class="p" data-close>Fechar</button></div>
+</div></dialog>
+
+<dialog id="dX"><div style="padding:20px">
+  <p id="xMsg" style="margin:0 0 16px;font-size:17px"></p>
+  <div class="acts"><button class="g" data-close>Voltar</button><button class="p" id="xOk">Confirmar</button></div>
+</div></dialog>
+
+<pre id="printArea"></pre>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blk);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:80;max-width:90vw"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../shared/comum.js"></script>
+<script src="retaguarda.js"></script>
+</body>
+</html>

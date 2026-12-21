@@ -1,0 +1,81 @@
+/* Supermercado do Povo — código comum ao Caixa e à Retaguarda */
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+
+const SP=(()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const qf=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:3});
+const r2=v=>Math.round(v*100)/100, r3=v=>Math.round(v*1000)/1000;
+const dkey=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hora=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const dataH=d=>d?new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const pesavel=un=>un==='KG'||un==='L';
+const sa=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
+let xFn=null;
+function ask(msg,fn){$('#xMsg').textContent=msg;xFn=fn;$('#dX').showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)b.closest('dialog').close();if(e.target.id==='xOk'){$('#dX').close();const f=xFn;xFn=null;f&&f()}});
+
+/* ---------- Supabase ---------- */
+const cfg=window.SP_CONFIG||{};
+const configurado=!!(cfg.url&&cfg.chave&&!/COLE_AQUI/.test(cfg.url+cfg.chave)&&window.supabase);
+const db=configurado?window.supabase.createClient(cfg.url,cfg.chave,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+const erroTxt=e=>{const m=(e&&(e.message||e.error_description||e.msg))||String(e);
+  if(/Failed to fetch|NetworkError|network|fetch/i.test(m))return 'Sem conexão com a internet';
+  if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos';
+  if(/duplicate key.*codigo/i.test(m))return 'Já existe um produto com esse código';
+  if(/JWT|not authenticated|permission denied/i.test(m))return 'Sessão expirada: entre de novo';
+  return m};
+const ehRede=e=>/Failed to fetch|NetworkError|network|fetch|timeout|Load failed/i.test((e&&(e.message||String(e)))||'');
+async function q(p){const {data,error}=await p;if(error)throw error;return data}
+async function todos(tabela,sel='*',ordem='criado_em',filtro){ // busca tudo, de 1000 em 1000
+  const out=[];for(let i=0;;i+=1000){let x=db.from(tabela).select(sel).order(ordem,{ascending:true}).range(i,i+999);if(filtro)x=filtro(x);
+    const d=await q(x);out.push(...d);if(d.length<1000)break}return out}
+
+/* login: uma vez por computador */
+function telaLogin(titulo,aoEntrar){
+  if(!configurado){$('#login').hidden=false;$('#login .box').innerHTML=`<img src="../logo.jpg" alt=""><h2>Falta configurar</h2><p class="note">Preencha a <b>Project URL</b> e a chave <b>anon</b> do Supabase no arquivo <code>config.js</code> e publique de novo.</p>`;return}
+  const box=$('#login .box');
+  box.innerHTML=`<img src="../logo.jpg" alt="Logo do Supermercado do Povo"><h2>${esc(titulo)}</h2><p class="note" style="margin:0 0 10px">Entre uma vez com o e-mail do mercado. Este computador fica conectado.</p>
+    <form id="fLogin"><div class="f"><label>E-mail<input name="e" type="email" autocomplete="username" required></label><label>Senha<input name="s" type="password" autocomplete="current-password" required></label></div>
+    <button class="p" style="width:100%;min-height:50px;font-size:18px">Entrar</button><p class="note" id="lgMsg" style="margin:10px 0 0"></p></form>`;
+  $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target.elements;$('#lgMsg').textContent='Entrando…';
+    const {error}=await db.auth.signInWithPassword({email:f.e.value.trim(),password:f.s.value});
+    if(error){$('#lgMsg').textContent=erroTxt(error);return}$('#login').hidden=true;aoEntrar()});
+  db.auth.getSession().then(({data})=>{if(data.session){$('#login').hidden=true;aoEntrar()}else{$('#login').hidden=false;setTimeout(()=>box.querySelector('input')?.focus(),50)}})
+    .catch(()=>{const s=ls.get('sp_sessao_offline',false);if(s){$('#login').hidden=true;aoEntrar()}else $('#login').hidden=false});
+}
+async function sair(){try{await db.auth.signOut()}catch(e){}location.reload()}
+
+/* ---------- Regras de preço e balança ---------- */
+const precoUnit=(p,q)=>p&&+p.atacado_qtd>0&&+p.atacado_preco>0&&q>=+p.atacado_qtd?+p.atacado_preco:(p?+p.preco:0);
+function balanca(cod,produtos,conf){
+  if(!/^2\d{12}$/.test(cod))return null;const n=+(conf&&conf.digitos)||4;const pc=cod.substr(1,n),val=+cod.substr(7,5);
+  const p=produtos.find(x=>pesavel(x.unidade)&&/^\d+$/.test(x.codigo)&&+x.codigo===+pc);if(!p||!val)return null;
+  const qq=conf&&conf.tipo==='peso'?r3(val/1000):r3(val/100/p.preco);return qq>0?{p,q:qq}:null}
+
+/* ---------- Cupom ---------- */
+const L=36,ln='-'.repeat(L),pad=(a,b)=>a+' '.repeat(Math.max(1,L-a.length-b.length))+b;
+const centro=t=>' '.repeat(Math.max(0,Math.floor((L-t.length)/2)))+t;
+function cab(loja){loja=loja||{};let s=centro((loja.nome||'Supermercado do Povo').toUpperCase())+'\n';
+  if(loja.cnpj)s+=centro('CNPJ '+loja.cnpj)+'\n';if(loja.endereco)s+=centro(String(loja.endereco).slice(0,L))+'\n';if(loja.telefone)s+=centro('Tel. '+loja.telefone)+'\n';return s}
+function cupom(v,loja){
+  let s=`${cab(loja)}${ln}\n${new Date(v.criado_em).toLocaleString('pt-BR')}\n${ln}\n`;
+  v.itens.forEach(x=>{s+=String(x.nome).slice(0,L)+'\n'+pad(`  ${qf(x.qtd)} ${x.unidade} x ${brl(x.preco)}`,brl(x.qtd*x.preco))+'\n'});
+  const vol=v.itens.reduce((a,x)=>a+(pesavel(x.unidade)?1:+x.qtd),0);
+  s+=ln+'\n'+pad('Itens: '+v.itens.length,'Volumes: '+qf(vol))+'\n'+pad('Subtotal',brl(v.subtotal))+'\n';if(+v.desconto)s+=pad('Desconto','-'+brl(v.desconto))+'\n';
+  s+=pad('TOTAL',brl(v.total))+'\n';v.pagamentos.forEach(p=>s+=pad(p.forma,brl(p.valor))+'\n');
+  if(+v.troco)s+=pad('Recebido em dinheiro',brl(v.recebido_dinheiro))+'\n'+pad('Troco',brl(v.troco))+'\n';
+  if(v.status==='cancelada')s+=ln+'\n'+centro('*** VENDA CANCELADA ***')+'\n';
+  s+=ln+'\n';if(loja&&loja.rodape)s+=centro(String(loja.rodape).slice(0,L))+'\n';return s}
+function mostrarCupom(s){$('#cupom').textContent=s;$('#dC').showModal()}
+function imprimir(t){$('#printArea').textContent=t;setTimeout(()=>{try{window.print()}catch(e){toast('Impressão não disponível aqui')}},120)}
+
+function relogio(){const t=()=>{const c=$('#clock');if(c)c.textContent=new Date().toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};t();setInterval(t,20000)}
+
+return{$,esc,brl,qf,r2,r3,dkey,hora,dataH,pesavel,sa,uuid,ls,toast,ask,cfg,configurado,db,erroTxt,ehRede,q,todos,telaLogin,sair,precoUnit,balanca,L,ln,pad,centro,cab,cupom,mostrarCupom,imprimir,relogio};
+})();
