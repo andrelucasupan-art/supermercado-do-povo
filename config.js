@@ -5,6 +5,6 @@
    ========================================================= */
 window.SP_CONFIG = {
   url: 'https://ogjrvmxdiprbmsnlaazt.supabase.co',      // ex.: https://abcdefgh.supabase.co
-  chave: 'COLE_AQUI_A_CHAVE_ANON',     // a chave "anon public" (pode ficar no site)
+  chave: 'sb_publishable_iMFarDkr7J6S6cStn-HJkA_v4TFydn2',     // a chave "anon public" (pode ficar no site)
   terminal: 'Caixa 1'                  // nome deste caixa (aparece nos fechamentos)
 };
