@@ -134,6 +134,65 @@ fN.addEventListener('submit',async e=>{e.preventDefault();const f=fN.elements;
   try{await q(db.rpc('lancar_nota',{p_nota:nota,p_itens:NI.map(x=>({produto_id:x.pid,qtd:+x.qtd,custo:x.custo===''?null:+x.custo}))}));
     $('#dNota').close();toast(`Nota ${nota.numero} lançada: ${NI.length} produto(s) entraram no estoque`);NI=[];await carregarProdutos();rEnt()}catch(x){falha(x)}});
 
+/* ---------- Importar XML da NF-e ---------- */
+const tx=(el,tag)=>{const e=el&&el.getElementsByTagNameNS('*',tag)[0];return e?e.textContent.trim():''};
+function lerNFe(texto){const x=new DOMParser().parseFromString(texto,'text/xml');
+  if(x.getElementsByTagName('parsererror').length)throw Error('Esse arquivo não é um XML válido');
+  const inf=x.getElementsByTagNameNS('*','infNFe')[0];if(!inf)throw Error('Esse arquivo não é de uma nota fiscal eletrônica (NF-e)');
+  const ide=inf.getElementsByTagNameNS('*','ide')[0],emit=inf.getElementsByTagNameNS('*','emit')[0],tot=inf.getElementsByTagNameNS('*','ICMSTot')[0];
+  const itens=[...inf.getElementsByTagNameNS('*','det')].map(d=>{const p=d.getElementsByTagNameNS('*','prod')[0];
+    const ean=[tx(p,'cEAN'),tx(p,'cEANTrib')].find(v=>/^\d{8,14}$/.test(v))||'';
+    return{cprod:tx(p,'cProd'),ean,nome:tx(p,'xProd'),un:(tx(p,'uCom')||'UN').toUpperCase(),qtd:+tx(p,'qCom')||0,vun:+tx(p,'vUnCom')||0}});
+  if(!itens.length)throw Error('A nota não tem produtos');
+  return{chave:(inf.getAttribute('Id')||'').replace(/^NFe/,''),numero:tx(ide,'nNF'),data:(tx(ide,'dhEmi')||tx(ide,'dEmi')).slice(0,10),
+    fornecedor:tx(emit,'xFant')||tx(emit,'xNome'),cnpj:tx(emit,'CNPJ')||tx(emit,'CPF'),valor:+tx(tot,'vNF')||0,itens}}
+let NFX=null,XR=[];
+const rotulo=p=>`${p.nome} · ${p.codigo}`;
+const deRotulo=v=>{v=String(v||'').trim();if(!v)return null;const c=v.split(' · ').pop();return PROD.find(p=>p.codigo===c)||PROD.find(p=>sa(p.nome)===sa(v))||null};
+const embalagem=un=>!['UN','UND','UNID','KG','L','LT','G','ML'].includes(un);
+$('#entXml').onclick=()=>$('#fileXml').click();
+$('#fileXml').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let nf;try{nf=lerNFe(await f.text())}catch(x){return toast(x.message)}
+  try{
+    if(nf.chave){const ja=await q(db.from('notas').select('id,criado_em').eq('chave',nf.chave).maybeSingle());if(ja)return toast(`A nota ${nf.numero} já foi lançada em ${dataH(ja.criado_em)}`)}
+    await carregarProdutos();cats();
+    const maps=nf.cnpj?await q(db.from('produto_fornecedor').select('*').eq('cnpj',nf.cnpj)):[];
+    NFX=nf;XR=nf.itens.map(it=>{const m=maps.find(x=>x.codigo_fornecedor===it.cprod);
+      const p=(m&&P(m.produto_id))||(it.ean&&PROD.find(x=>x.codigo===it.ean))||null;
+      return{it,pid:p?p.id:null,fator:m?+m.fator:1,custo:'',preco:'',cat:'',lembrado:!!m}});
+    $('#prodlist').innerHTML=PROD.filter(p=>p.ativo).map(p=>`<option value="${esc(rotulo(p))}">`).join('');
+    $('#xCab').innerHTML=`<b>NF ${esc(nf.numero)}</b> · ${esc(nf.fornecedor)} · CNPJ ${esc(nf.cnpj)} · emitida em ${nf.data?new Date(nf.data+'T12:00').toLocaleDateString('pt-BR'):'—'} · valor ${brl(nf.valor)} · ${nf.itens.length} produto(s)`;
+    rXml();$('#dXml').showModal()}catch(x){falha(x)}};
+const custoX=r=>r.custo!==''?+r.custo:r2(r.it.vun/(+r.fator||1));
+function rXml(){
+  $('#xB').innerHTML=XR.map((r,i)=>{const p=r.pid?P(r.pid):null,it=r.it,ent=r3(it.qtd*(+r.fator||1));
+    return`<tr class="${p?'':'novo'}"><td><b>${esc(it.nome)}</b><small>${it.ean?'Cód. barras '+esc(it.ean):'Sem código de barras'} · cód. fornecedor ${esc(it.cprod)}</small><small>${qf(it.qtd)} ${esc(it.un)} × ${brl(it.vun)}</small></td>
+    <td><input data-x="${i}" data-k="prod" list="prodlist" value="${p?esc(rotulo(p)):''}" placeholder="(novo produto)"><small>${p?(r.lembrado?'Ligado pelas notas anteriores':'Encontrado pelo código de barras'):'<b style="color:var(--warn)">Será cadastrado como novo</b>'}</small></td>
+    <td><input data-x="${i}" data-k="fator" type="number" min="0.001" step="0.001" value="${r.fator}">${embalagem(it.un)&&+r.fator===1&&!r.lembrado?`<small style="color:var(--warn)">Vem em ${esc(it.un)}: confira</small>`:''}</td>
+    <td class="num"><b>${qf(ent)}</b> ${p?esc(p.unidade):(it.un==='KG'?'KG':'UN')}</td>
+    <td><input data-x="${i}" data-k="custo" type="number" min="0" step="0.01" value="${r.custo}" placeholder="${custoX({...r,custo:''}).toFixed(2)}"></td>
+    <td>${p?'<small>—</small>':`<span class="lbl">Preço de venda (R$)</span><input data-x="${i}" data-k="preco" type="number" min="0" step="0.01" value="${r.preco}" required><span class="lbl">Categoria</span><input data-x="${i}" data-k="cat" list="cats" value="${esc(r.cat)}" placeholder="Outros">`}</td></tr>`}).join('');
+  const tot=XR.reduce((s,r)=>s+r.it.qtd*r.it.vun,0),novos=XR.filter(r=>!r.pid).length;
+  $('#xTot').textContent=`Produtos: ${brl(tot)} · nota: ${brl(NFX.valor)}${novos?` · ${novos} produto(s) novo(s) para cadastrar`:''}`}
+$('#xB').addEventListener('change',e=>{const i=e.target.dataset.x;if(i==null)return;const r=XR[+i],k=e.target.dataset.k;
+  if(k==='prod'){const p=deRotulo(e.target.value);if(e.target.value.trim()&&!p){toast('Escolha um produto da lista ou deixe vazio para cadastrar como novo');e.target.value=''}r.pid=p?p.id:null;r.lembrado=false}
+  else r[k]=e.target.value;rXml()});
+$('#formXml').addEventListener('submit',async e=>{e.preventDefault();
+  const faltaPreco=XR.find(r=>!r.pid&&!(+r.preco>0));if(faltaPreco)return toast('Falta o preço de venda de: '+faltaPreco.it.nome);
+  const ruim=XR.find(r=>!(+r.fator>0));if(ruim)return toast('Unidades por embalagem inválidas em: '+ruim.it.nome);
+  const btn=e.target.querySelector('[value=ok]');btn.disabled=true;
+  try{
+    for(const r of XR.filter(x=>!x.pid)){const it=r.it;let cod=it.ean||('F'+String(NFX.cnpj).slice(-4)+'-'+it.cprod);
+      const ex=PROD.find(p=>p.codigo===cod);if(ex){r.pid=ex.id;continue}
+      const np=await q(db.from('produtos').insert({codigo:cod,nome:it.nome,categoria:(r.cat||'').trim()||'Outros',unidade:it.un==='KG'?'KG':'UN',custo:custoX(r),preco:+r.preco,minimo:0}).select().single());
+      PROD.push(num(np));r.pid=np.id}
+    if(NFX.cnpj){const mp=[];XR.forEach(r=>{if(!mp.find(m=>m.codigo_fornecedor===r.it.cprod))mp.push({cnpj:NFX.cnpj,codigo_fornecedor:r.it.cprod,produto_id:r.pid,fator:+r.fator})});
+      await q(db.from('produto_fornecedor').upsert(mp,{onConflict:'cnpj,codigo_fornecedor'}))}
+    await q(db.rpc('lancar_nota',{p_nota:{numero:NFX.numero,fornecedor:NFX.fornecedor,data_emissao:NFX.data||null,valor_total:NFX.valor,chave:NFX.chave,cnpj:NFX.cnpj,obs:'Importada do XML'},
+      p_itens:XR.map(r=>({produto_id:r.pid,qtd:r3(r.it.qtd*(+r.fator||1)),custo:custoX(r)}))}));
+    $('#dXml').close();toast(`Nota ${NFX.numero} importada: ${XR.length} produto(s) entraram no estoque`);NFX=null;XR=[];await carregarProdutos();rEnt()
+  }catch(x){falha(x)}finally{btn.disabled=false}});
+
 /* ---------- Estoque ---------- */
 async function rEst(){await carregarProdutos();rEstLista();
   const movs=await q(db.from('movimentos').select('*').order('criado_em',{ascending:false}).limit(80));

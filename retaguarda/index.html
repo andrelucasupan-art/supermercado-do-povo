@@ -18,6 +18,7 @@
   <img src="../logo.jpg" alt="Logo Supermercado do Povo">
   <div class="t"><h1 id="hNome">Supermercado do Povo</h1><small>Retaguarda · produtos, estoque e gestão</small></div>
   <div id="clock" style="font-family:Rubik;font-weight:700"></div>
+  <a class="sair" href="../" title="Voltar para a escolha entre Caixa e Retaguarda">Trocar sistema</a>
   <button class="sair" id="sair" type="button">Sair</button>
 </header>
 <nav id="nav">
@@ -61,9 +62,9 @@
 <!-- ENTRADAS -->
 <section class="view" id="v-entradas">
   <div class="hd"><h2>Entradas de mercadoria</h2>
-    <div class="row"><button class="g" id="entSem">+ Entrada sem nota</button><button class="p" id="entNota">+ Entrada com nota fiscal</button></div>
+    <div class="row"><button class="g" id="entSem">+ Entrada sem nota</button><button class="g" id="entNota">+ Nota digitada</button><button class="p" id="entXml">Importar XML da nota</button><input type="file" id="fileXml" accept=".xml,text/xml" hidden></div>
   </div>
-  <p class="note" style="margin-top:-4px">Com nota: lance vários produtos de uma vez com número da nota e fornecedor. Sem nota: um produto por vez, só com a quantidade.</p>
+  <p class="note" style="margin-top:-4px"><b>Importar XML:</b> escolha o arquivo .xml da nota que o fornecedor manda por e-mail e todos os produtos entram de uma vez. <b>Nota digitada:</b> quando só tem o papel. <b>Sem nota:</b> um produto por vez.</p>
   <div class="card scroll"><table class="stack"><thead><tr><th>Nota</th><th>Fornecedor</th><th>Emissão</th><th class="num">Valor</th><th>Lançada em</th><th></th></tr></thead><tbody id="tN"></tbody></table></div>
   <h3 class="sec">Entradas sem nota (últimas)</h3>
   <div class="card scroll"><table class="stack"><thead><tr><th>Data</th><th>Produto</th><th class="num">Qtd</th><th>Motivo</th></tr></thead><tbody id="tES"></tbody></table></div>
@@ -176,6 +177,16 @@
   <p class="note">O custo digitado atualiza o preço de custo do produto. Deixe em branco para manter o atual.</p>
   <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Lançar nota e dar entrada</button></div>
 </form></dialog>
+
+<dialog id="dXml" style="width:min(1180px,97vw)"><form method="dialog" id="formXml" style="padding:20px">
+  <h3 style="font-size:24px">Importar nota fiscal (XML)</h3>
+  <p id="xCab" style="margin:6px 0 4px"></p>
+  <p class="note" style="margin:0 0 10px">Confira cada linha. <b>Produto no sistema</b>: o produto do mercado que corresponde ao da nota (deixe vazio para cadastrar como novo). <b>Unid. por embalagem</b>: se a nota vem em caixa ou fardo, quantas unidades vêm em cada um. O sistema lembra para as próximas notas deste fornecedor.</p>
+  <div class="scroll" style="max-height:52vh"><table class="xml"><thead><tr><th>Na nota</th><th style="width:300px">Produto no sistema</th><th style="width:120px">Unid. por embalagem</th><th class="num" style="width:110px">Entra no estoque</th><th style="width:120px">Custo unit. (R$)</th><th style="width:210px">Se for novo</th></tr></thead><tbody id="xB"></tbody></table></div>
+  <p id="xTot" style="font-weight:600;margin:10px 0 0"></p>
+  <div class="acts"><button type="button" class="g" data-close>Cancelar</button><button class="p" value="ok">Lançar nota e dar entrada</button></div>
+</form></dialog>
+<datalist id="prodlist"></datalist>
 
 <dialog id="dNI"><div style="padding:20px">
   <h3 id="niT" style="font-size:22px"></h3>

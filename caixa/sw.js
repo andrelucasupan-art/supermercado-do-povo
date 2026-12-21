@@ -1,5 +1,5 @@
 // Guarda o Caixa no computador para abrir mesmo sem internet
-const CACHE='sp-caixa-v1';
+const CACHE='sp-caixa-v2';
 const ARQS=['./','index.html','caixa.js','../shared/base.css','../shared/comum.js','../config.js','../logo.jpg','../icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(ARQS.map(a=>c.add(a)))));self.skipWaiting()});

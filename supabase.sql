@@ -33,6 +33,20 @@ create table if not exists notas (
   criado_em    timestamptz not null default now()
 );
 
+-- importação de XML: chave da nota (não deixa lançar a mesma nota duas vezes) e CNPJ do fornecedor
+alter table notas add column if not exists chave text unique;
+alter table notas add column if not exists cnpj text;
+
+-- lembra qual produto do mercado é cada código do fornecedor, e quantas unidades vêm na embalagem
+create table if not exists produto_fornecedor (
+  id                uuid primary key default gen_random_uuid(),
+  cnpj              text not null,
+  codigo_fornecedor text not null,
+  produto_id        uuid not null references produtos(id) on delete cascade,
+  fator             numeric(12,3) not null default 1 check (fator > 0),
+  unique (cnpj, codigo_fornecedor)
+);
+
 create table if not exists movimentos (
   id           uuid primary key default gen_random_uuid(),
   produto_id   uuid references produtos(id) on delete set null,
@@ -179,9 +193,13 @@ begin
     raise exception 'Informe o número da nota e o fornecedor';
   end if;
   if jsonb_array_length(p_itens) = 0 then raise exception 'A nota não tem produtos'; end if;
-  insert into notas(numero, fornecedor, data_emissao, valor_total, obs)
+  if nullif(p_nota->>'chave','') is not null and exists (select 1 from notas where chave = p_nota->>'chave') then
+    raise exception 'Essa nota já foi lançada antes';
+  end if;
+  insert into notas(numero, fornecedor, data_emissao, valor_total, obs, chave, cnpj)
   values (trim(p_nota->>'numero'), trim(p_nota->>'fornecedor'), nullif(p_nota->>'data_emissao','')::date,
-          coalesce(nullif(p_nota->>'valor_total','')::numeric,0), nullif(p_nota->>'obs',''))
+          coalesce(nullif(p_nota->>'valor_total','')::numeric,0), nullif(p_nota->>'obs',''),
+          nullif(p_nota->>'chave',''), nullif(p_nota->>'cnpj',''))
   returning id into nid;
   for it in select * from jsonb_array_elements(p_itens) loop
     c := nullif(it->>'custo','')::numeric;
@@ -229,7 +247,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['produtos','notas','movimentos','caixas','caixa_movs','vendas','config'] loop
+  foreach t in array array['produtos','notas','movimentos','caixas','caixa_movs','vendas','config','produto_fornecedor'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists "mercado" on %I', t);
     execute format('create policy "mercado" on %I for all to authenticated using (true) with check (true)', t);
