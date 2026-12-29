@@ -43,6 +43,13 @@ Suba a pasta inteira, com as subpastas `caixa`, `retaguarda` e `shared`, num rep
 | `caixa/index.html`, `caixa/caixa.js`, `caixa/sw.js` | O Caixa e o funcionamento sem internet |
 | `retaguarda/index.html`, `retaguarda/retaguarda.js` | A Retaguarda |
 
+## Etiquetas de preço (prateleira)
+Retaguarda → Produtos → **Imprimir etiquetas** (ou o botão **Etiqueta** em cada produto).
+Sai na impressora de cupom de 80 mm (ex.: Elgin i8): nome, preço e código de barras.
+O botão **Novos e preços alterados hoje** coloca na lista tudo que precisa de etiqueta nova.
+A impressora fica no computador do caixa: lá, clique em **Trocar sistema → Retaguarda** para imprimir.
+Se a guilhotina não cortar entre uma etiqueta e outra, troque o **Corte** para "Tudo numa tira só".
+
 ## Observações
 - O caixa precisa de internet para **abrir** e **fechar** o caixa. Vender e fazer sangria funcionam sem internet.
 - Mais de um caixa: cada computador do balcão precisa de um nome diferente em `terminal`.

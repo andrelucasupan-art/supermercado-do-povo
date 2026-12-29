@@ -77,10 +77,32 @@ dialog form{padding:20px}
 .mini{min-height:36px;padding:0 10px;font-size:14px}
 
 #printArea{display:none}
+/* etiquetas de preço (80 mm) */
+#etqArea{display:none}
+.etq{width:80mm;height:30mm;padding:2mm 3mm 1.5mm;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.etq .nm{font-weight:700;font-size:11.5pt;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-transform:uppercase}
+.etq .nm.lg{font-size:10pt}
+.etq .ln{flex:1;display:flex;align-items:center;justify-content:space-between;gap:2mm;min-height:0}
+.etq .pr{white-space:nowrap}
+.etq .rs{font-size:11pt;font-weight:700;margin-right:1.5mm;vertical-align:.9em}
+.etq .vl{font-size:30pt;font-weight:800;letter-spacing:-.5pt;line-height:1}
+.etq .un{font-size:11pt;font-weight:700;margin-left:1mm}
+.etq .at{font-size:8pt;font-weight:700;margin-top:.5mm}
+.etq .cb{display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+.etq .bc{height:11mm;display:block;fill:#000}
+.etq .bcn{font:7pt/1.1 Arial,sans-serif;letter-spacing:.6pt;margin-top:.3mm}
+.etqPrev{display:flex;flex-wrap:wrap;gap:10px;max-height:34vh;overflow:auto;padding:10px;background:light-dark(#eee8de,#0c0b0b);border-radius:10px}
+.etqPrev .etq{box-shadow:0 1px 4px #0004;border-radius:3px}
 @media print{
   @page{size:80mm auto;margin:3mm}
   body *{visibility:hidden}
   dialog::backdrop{display:none}
+  body.imp-etq>*:not(#etqArea){display:none!important}
+  body.imp-etq #etqArea{display:block;visibility:visible;margin:0}
+  body.imp-etq #etqArea *{visibility:visible}
+  #etqArea.cortar .etq{break-after:page}
+  #etqArea.cortar .etq:last-child{break-after:auto}
+  #etqArea.tira .etq{border-bottom:.3mm dashed #000;break-inside:avoid}
   #printArea{display:block;visibility:visible;position:absolute;left:0;top:0;width:74mm;margin:0;font:11px/1.35 'Courier New',monospace;color:#000;white-space:pre-wrap}
 }
 

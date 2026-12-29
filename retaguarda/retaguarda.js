@@ -56,7 +56,7 @@ function cats(){const c=[...new Set(PROD.map(p=>p.categoria))].sort();$('#cats')
   const cur=$('#fCat').value;$('#fCat').innerHTML='<option value="">Todas as categorias</option>'+c.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}
 async function rProd(recarregar=true){if(recarregar)await carregarProdutos();cats();const f=sa($('#fP').value),c=$('#fCat').value,at=$('#fAtivo').value==='1';
   const L2=PROD.filter(p=>p.ativo===at&&(!c||p.categoria===c)&&(!f||sa(p.nome+' '+p.codigo+' '+p.categoria).includes(f)));
-  $('#tP').innerHTML=L2.slice(0,500).map(p=>`<tr><td>${esc(p.codigo)}</td><td><b>${esc(p.nome)}</b>${p.atacado_qtd>0&&p.atacado_preco>0?` <span class="tag t-ok">atacado ${qf(p.atacado_qtd)}+ ${brl(p.atacado_preco)}</span>`:''}</td><td>${esc(p.categoria)}</td><td class="num">${brl(p.custo)}</td><td class="num"><b>${brl(p.preco)}</b></td><td class="num">${p.custo?((p.preco/p.custo-1)*100).toFixed(0)+'%':'—'}</td><td class="num">${qf(p.estoque)} ${esc(p.unidade)} ${st(p)}</td><td><button class="g mini" data-e="${p.id}">Editar</button> <button class="g mini" data-at="${p.id}">${p.ativo?'Desativar':'Reativar'}</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Nenhum produto encontrado.</td></tr>'}
+  $('#tP').innerHTML=L2.slice(0,500).map(p=>`<tr><td>${esc(p.codigo)}</td><td><b>${esc(p.nome)}</b>${p.atacado_qtd>0&&p.atacado_preco>0?` <span class="tag t-ok">atacado ${qf(p.atacado_qtd)}+ ${brl(p.atacado_preco)}</span>`:''}</td><td>${esc(p.categoria)}</td><td class="num">${brl(p.custo)}</td><td class="num"><b>${brl(p.preco)}</b></td><td class="num">${p.custo?((p.preco/p.custo-1)*100).toFixed(0)+'%':'—'}</td><td class="num">${qf(p.estoque)} ${esc(p.unidade)} ${st(p)}</td><td><button class="g mini" data-e="${p.id}">Editar</button> <button class="g mini" data-et="${p.id}">Etiqueta</button> <button class="g mini" data-at="${p.id}">${p.ativo?'Desativar':'Reativar'}</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">Nenhum produto encontrado.</td></tr>'}
 $('#fP').oninput=()=>rProd(false);$('#fCat').onchange=()=>rProd(false);$('#fAtivo').onchange=()=>rProd(false);
 let editId=null,aposSalvar=null;const fP=$('#formP');
 function openP(p,depois){editId=p?p.id:null;aposSalvar=depois||null;fP.reset();cats();$('#dPt').textContent=p?'Editar produto':'Novo produto';
@@ -68,6 +68,7 @@ fP.oninput=margem;
 $('#novoP').onclick=()=>openP();
 $('#tP').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.e)openP(P(b.dataset.e));
+  if(b.dataset.et){addEt(P(b.dataset.et));abrirEt()}
   if(b.dataset.at){const p=P(b.dataset.at);const fz=async()=>{try{await q(db.from('produtos').update({ativo:!p.ativo}).eq('id',p.id));toast(p.ativo?'Produto desativado: não aparece mais no caixa':'Produto reativado');rProd()}catch(x){falha(x)}};
     p.ativo?ask(`Desativar "${p.nome}"? Ele some do caixa, mas o histórico continua guardado.`,fz):fz()}};
 fP.addEventListener('submit',async e=>{e.preventDefault();const g=k=>fP.elements[k].value.trim();
@@ -75,6 +76,38 @@ fP.addEventListener('submit',async e=>{e.preventDefault();const g=k=>fP.elements
   try{let p;if(editId)p=await q(db.from('produtos').update(d).eq('id',editId).select().single());else p=await q(db.from('produtos').insert(d).select().single());
     $('#dP').close();toast(editId?'Produto atualizado. O caixa já recebe o novo preço.':'Produto cadastrado');await carregarProdutos();
     if(aposSalvar)aposSalvar(num(p));else rProd(false)}catch(x){falha(x)}});
+/* etiquetas de preço */
+let ET=[];const ETK='sp_rt_etq';
+const etLer=()=>{try{return JSON.parse(localStorage.getItem(ETK))||[]}catch(e){return []}};
+const etGravar=()=>{try{localStorage.setItem(ETK,JSON.stringify(ET.map(i=>({id:i.id,copias:i.copias}))))}catch(e){}};
+ET=etLer();
+function rEt(){ET=ET.filter(i=>P(i.id));
+  $('#etB').innerHTML=ET.map((i,n)=>{const p=P(i.id);return `<tr><td><b>${esc(p.nome)}</b><br><span class="note">${esc(p.codigo)}</span></td><td class="num">${brl(p.preco)}${p.unidade!=='UN'?' /'+esc(p.unidade.toLowerCase()):''}</td><td><input type="number" min="1" max="50" value="${i.copias}" data-n="${n}" style="min-height:36px"></td><td><button class="g mini" data-rm="${n}" type="button">Tirar</button></td></tr>`}).join('')||'<tr><td colspan="4" class="note">Nenhum produto na lista ainda.</td></tr>';
+  $('#etPrev').innerHTML=ET.length?ET.map(i=>ETQ.html(P(i.id))).join(''):'<p class="note" style="margin:6px">As etiquetas aparecem aqui.</p>';
+  const tot=ET.reduce((s,i)=>s+(+i.copias||1),0);$('#etImp').textContent=tot?`Imprimir ${tot} etiqueta${tot>1?'s':''}`:'Imprimir';etGravar()}
+function addEt(p,silencio){if(!p)return;const ja=ET.find(i=>i.id===p.id);if(ja){if(!silencio)toast(p.nome+' já está na lista');return}ET.push({id:p.id,copias:1})}
+async function abrirEt(){if(!PROD.length)await carregarProdutos();try{$('#etCorte').value=localStorage.getItem('sp_rt_etqcorte')||'1'}catch(e){}
+  rEt();if(!$('#dEt').open)$('#dEt').showModal();$('#etBusca').value='';$('#etSug').hidden=true;$('#etBusca').focus()}
+$('#etqAbrir').onclick=async()=>{await carregarProdutos();abrirEt()};
+const etAchar=t=>{const f=sa(t);return ativos().filter(p=>sa(p.nome+' '+p.codigo).includes(f)).slice(0,8)};
+$('#etBusca').oninput=()=>{const t=$('#etBusca').value.trim();if(t.length<2){$('#etSug').hidden=true;return}
+  const r=etAchar(t);$('#etSug').innerHTML=r.map(p=>`<li><button type="button" data-id="${p.id}"><span>${esc(p.nome)}</span><b>${brl(p.preco)}</b></button></li>`).join('')||'<li class="note" style="padding:8px">Nenhum produto encontrado</li>';$('#etSug').hidden=false};
+$('#etBusca').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const t=$('#etBusca').value.trim();if(!t)return;
+  const p=ativos().find(x=>x.codigo===t)||(etAchar(t).length===1?etAchar(t)[0]:null);
+  if(p){addEt(p);rEt();$('#etBusca').value='';$('#etSug').hidden=true}else toast('Escolha o produto na lista')};
+$('#etSug').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;addEt(P(b.dataset.id));rEt();$('#etBusca').value='';$('#etSug').hidden=true;$('#etBusca').focus()};
+$('#etB').oninput=e=>{const n=e.target.dataset.n;if(n!=null){ET[n].copias=Math.max(1,Math.min(50,parseInt(e.target.value)||1));
+  $('#etPrev').innerHTML=ET.map(i=>ETQ.html(P(i.id))).join('');const tot=ET.reduce((s,i)=>s+i.copias,0);$('#etImp').textContent=`Imprimir ${tot} etiqueta${tot>1?'s':''}`;etGravar()}};
+$('#etB').onclick=e=>{const b=e.target.closest('button[data-rm]');if(b){ET.splice(+b.dataset.rm,1);rEt()}};
+$('#etLimpar').onclick=()=>{ET=[];rEt()};
+$('#etHoje').onclick=async()=>{try{const h=inicioDia(new Date()).toISOString();
+    const mv=await q(db.from('movimentos').select('produto_id').eq('tipo','Preço').gte('criado_em',h));
+    const ids=new Set(mv.map(m=>m.produto_id));ativos().forEach(p=>{if(new Date(p.criado_em)>=new Date(h))ids.add(p.id)});
+    const antes=ET.length;ativos().filter(p=>ids.has(p.id)).forEach(p=>addEt(p,true));rEt();
+    toast(ET.length>antes?`${ET.length-antes} produto(s) adicionado(s)`:'Nenhum produto novo ou com preço alterado hoje')}catch(x){falha(x)}};
+$('#etCorte').onchange=()=>{try{localStorage.setItem('sp_rt_etqcorte',$('#etCorte').value)}catch(e){}};
+$('#etImp').onclick=()=>{if(!ET.length){toast('Coloque pelo menos um produto na lista');return}
+  ETQ.imprimir(ET.map(i=>({produto:P(i.id),copias:i.copias})),$('#etCorte').value==='1')};
 /* planilha */
 const nv=s=>{s=String(s??'').trim().replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0};
 $('#impCsv').onclick=()=>$('#fileCsv').click();
