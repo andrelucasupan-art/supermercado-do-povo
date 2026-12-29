@@ -71,7 +71,7 @@ function balanca(cod,produtos,conf){
 /* ---------- Cupom ---------- */
 const L=32,ln='-'.repeat(L),pad=(a,b)=>a+' '.repeat(Math.max(1,L-a.length-b.length))+b;
 const centro=t=>' '.repeat(Math.max(0,Math.floor((L-t.length)/2)))+t;
-function cab(loja){loja=loja||{};let s=centro((loja.nome||'Supermercado do Povo').toUpperCase())+'\n';
+function cab(loja){const pad0=cfg.loja||{};loja=loja||{};loja=Object.fromEntries([...new Set([...Object.keys(pad0),...Object.keys(loja)])].map(k=>[k,String(loja[k]??'').trim()||pad0[k]]));let s=centro((loja.nome||'Supermercado do Povo').toUpperCase())+'\n';
   if(loja.cnpj)s+=centro('CNPJ '+loja.cnpj)+'\n';if(loja.endereco)s+=centro(String(loja.endereco).slice(0,L))+'\n';if(loja.telefone)s+=centro('Tel. '+loja.telefone)+'\n';return s}
 // nome comprido quebra em até 2 linhas, sem cortar palavra no meio quando der
 function quebra(t){t=String(t||'').trim();if(t.length<=L)return t;let i=t.lastIndexOf(' ',L);if(i<L/2)i=L;
