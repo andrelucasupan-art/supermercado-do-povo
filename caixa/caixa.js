@@ -51,7 +51,7 @@ setInterval(sincronizar,15000);
 /* ---------- início ---------- */
 async function iniciar(){
   rNet();if(PROD.length)mostrar();
-  await carregar();await conferirCaixa();sincronizar();mostrar();
+  if(await carregar())await conferirCaixa();sincronizar();mostrar();
   try{db.channel('produtos').on('postgres_changes',{event:'*',schema:'public',table:'produtos'},agendar).subscribe()}catch(e){}
   setInterval(()=>{if(!FILA.length)carregar()},120000)}
 function mostrar(){$('#carregando').hidden=true;const ab=!!CX;$('#cxFechado').hidden=ab;$('#cxAberto').hidden=!ab;

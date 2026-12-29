@@ -23,15 +23,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');i
 /* ---------- Supabase ---------- */
 const cfg=window.SP_CONFIG||{};
 const configurado=!!(cfg.url&&cfg.chave&&!/COLE_AQUI/.test(cfg.url+cfg.chave)&&window.supabase);
-const db=configurado?window.supabase.createClient(cfg.url,cfg.chave,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+// cada pedido ao servidor desiste depois de 20 s, para a tela nunca ficar carregando para sempre
+const fetchLimite=(u,o={})=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),20000);
+  if(o.signal){if(o.signal.aborted)c.abort();else o.signal.addEventListener('abort',()=>c.abort())}
+  return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))};
+const db=configurado?window.supabase.createClient(cfg.url,cfg.chave,{auth:{persistSession:true,autoRefreshToken:true},global:{fetch:fetchLimite}}):null;
 const erroTxt=e=>{const m=(e&&(e.message||e.error_description||e.msg))||String(e);
+  if(/abort|timed? ?out/i.test(m))return 'O servidor não respondeu. Veja a internet e se o projeto no Supabase está pausado.';
   if(/Failed to fetch|NetworkError|network|fetch/i.test(m))return 'Sem conexão com a internet';
   if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos';
   if(/duplicate key.*codigo/i.test(m))return 'Já existe um produto com esse código';
   if(/JWT|not authenticated|permission denied/i.test(m))return 'Sessão expirada: entre de novo';
   return m};
-const ehRede=e=>/Failed to fetch|NetworkError|network|fetch|timeout|Load failed/i.test((e&&(e.message||String(e)))||'');
-async function q(p){const {data,error}=await p;if(error)throw error;return data}
+const ehRede=e=>/Failed to fetch|NetworkError|network|fetch|timeout|Load failed|abort/i.test((e&&(e.message||String(e)))||'');
+async function q(p,ms=15000){let t;const lim=new Promise((_,rej)=>t=setTimeout(()=>rej(new Error('timeout: o servidor não respondeu')),ms));
+  try{const {data,error}=await Promise.race([p,lim]);if(error)throw error;return data}finally{clearTimeout(t)}}
 async function todos(tabela,sel='*',ordem='criado_em',filtro){ // busca tudo, de 1000 em 1000
   const out=[];for(let i=0;;i+=1000){let x=db.from(tabela).select(sel).order(ordem,{ascending:true}).range(i,i+999);if(filtro)x=filtro(x);
     const d=await q(x);out.push(...d);if(d.length<1000)break}return out}
@@ -46,8 +52,12 @@ function telaLogin(titulo,aoEntrar){
   $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target.elements;$('#lgMsg').textContent='Entrando…';
     const {error}=await db.auth.signInWithPassword({email:f.e.value.trim(),password:f.s.value});
     if(error){$('#lgMsg').textContent=erroTxt(error);return}$('#login').hidden=true;aoEntrar()});
-  db.auth.getSession().then(({data})=>{if(data.session){$('#login').hidden=true;aoEntrar()}else{$('#login').hidden=false;setTimeout(()=>box.querySelector('input')?.focus(),50)}})
-    .catch(()=>{const s=ls.get('sp_sessao_offline',false);if(s){$('#login').hidden=true;aoEntrar()}else $('#login').hidden=false});
+  let foi=false;const entrar=()=>{if(foi)return;foi=true;$('#login').hidden=true;aoEntrar()};
+  // se o servidor não responder em 10 s, entra com a sessão guardada neste computador
+  const temSessao=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}};
+  const t=setTimeout(()=>{if(!foi&&temSessao()){toast('O servidor está demorando para responder…');entrar()}},10000);
+  db.auth.getSession().then(({data})=>{clearTimeout(t);if(data.session)entrar();else if(!foi){$('#login').hidden=false;setTimeout(()=>box.querySelector('input')?.focus(),50)}})
+    .catch(()=>{clearTimeout(t);if(temSessao())entrar();else $('#login').hidden=false});
 }
 async function sair(){try{await db.auth.signOut()}catch(e){}location.reload()}
 
