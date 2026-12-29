@@ -123,7 +123,10 @@ $('#fileCsv').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
     if(est!==undefined&&est!=='')ajustes.push({codigo,est:nv(est),antes:p?p.estoque:0})}
   try{for(let i=0;i<lotes.length;i+=500)await q(db.from('produtos').upsert(lotes.slice(i,i+500),{onConflict:'codigo'}));
     await carregarProdutos();
-    for(const a of ajustes){const p=PROD.find(x=>x.codigo===a.codigo);if(p&&a.est!==p.estoque)await q(db.rpc('movimentar_estoque',{p_produto:p.id,p_tipo:'Ajuste',p_qtd:a.est,p_motivo:'Importação de planilha'}))}
+    const mapa=new Map(PROD.map(x=>[x.codigo,x]));const fazer=ajustes.filter(a=>{const p=mapa.get(a.codigo);return p&&a.est!==p.estoque});
+    toast(`Produtos salvos. Acertando o estoque de ${fazer.length} produtos… não feche esta tela`);
+    for(let i=0;i<fazer.length;i++){const a=fazer[i];await q(db.rpc('movimentar_estoque',{p_produto:mapa.get(a.codigo).id,p_tipo:'Ajuste',p_qtd:a.est,p_motivo:'Importação de planilha'}));
+      if(i%20===19)toast(`Acertando o estoque: ${i+1} de ${fazer.length}… não feche esta tela`)}
     toast(`Planilha importada: ${novos} novos, ${atual2} atualizados`);rProd()}catch(x){falha(x)}};
 function baixar(nome,conteudo,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 $('#expCsv').onclick=()=>{const qq=s=>/[;"\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;const f=n=>String(n).replace('.',',');
