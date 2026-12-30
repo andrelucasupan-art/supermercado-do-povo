@@ -117,7 +117,11 @@ $('#cartB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=
   if(b.dataset.a==='+')x.q=r3(x.q+st);if(b.dataset.a==='-')x.q=r3(x.q-st);if(b.dataset.a==='x'||x.q<=0)cart.splice(i,1);rCart()};
 $('#cartB').onchange=e=>{const i=+e.target.dataset.i,qq=parseFloat(e.target.value.replace(',','.'));if(qq>0){cart[i].q=r3(qq);lastPid=cart[i].pid}else cart.splice(i,1);rCart()};
 $('#desc').oninput=rCart;$('#receb').oninput=rPag;
+const FORMA_TECLA={F5:'Dinheiro',F6:'PIX',F7:'Débito',F8:'Crédito'};
+function escolherForma(f){forma=f;rPag();toast('Pagamento: '+f);if(cart.length){$('#receb').focus();$('#receb').select()}}
 $('#pay').onclick=e=>{const b=e.target.closest('button');if(!b)return;forma=b.dataset.p;rPag();$('#receb').focus()};
+// no campo do valor: Enter finaliza, + divide o pagamento
+$('#receb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finalizar()}else if(e.key==='+'){e.preventDefault();$('#dividir').click()}});
 $('#pags').onclick=e=>{const b=e.target.closest('[data-rp]');if(b){pags.splice(+b.dataset.rp,1);rPag()}};
 $('#dividir').onclick=()=>{if(!cart.length)return toast('Nenhum item na venda');const f=falta();if(f<=0)return toast('Já está tudo pago');
   const v=r2(+$('#receb').value||0);if(!v)return toast('Digite quanto vai pagar nesta forma');if(v>=f)return toast('Esse valor já paga tudo: é só finalizar (F4)');
@@ -189,11 +193,11 @@ addEventListener('keydown',e=>{if(!$('#login').hidden||!CX)return;if(document.qu
   else if(k==='F2')go(()=>$('#busca').focus());
   else if(k==='F3')go(editQ);
   else if(k==='F4')go(finalizar);
-  else if(k==='F5')go(()=>{const fs=['Dinheiro','PIX','Débito','Crédito'];forma=fs[(fs.indexOf(forma)+1)%fs.length];rPag();toast('Pagamento: '+forma)});
-  else if(k==='F6')go(()=>{$('#desc').focus();$('#desc').select()});
-  else if(k==='F7')go(()=>$('#btConsulta').click());
-  else if(k==='F8')go(()=>$('#btSangria').click());
-  else if(k==='F9')go(()=>$('#btFechar').click());
+  else if(FORMA_TECLA[k])go(()=>escolherForma(FORMA_TECLA[k]));
+  else if(k==='F9')go(()=>{$('#desc').focus();$('#desc').select()});
+  else if(k==='F10')go(()=>$('#btConsulta').click());
+  else if(k==='F11')go(()=>$('#btSangria').click());
+  else if(k==='F12')go(()=>$('#btFechar').click());
   else if(k==='Escape'&&cart.length)go(()=>$('#canc').click())});
 }
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

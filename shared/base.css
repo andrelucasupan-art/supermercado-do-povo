@@ -50,6 +50,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
 .tot .big{font-family:Rubik;font-weight:800;font-size:52px;color:var(--yel);line-height:1}
 .tot .l{display:flex;justify-content:space-between;padding:4px 0;color:#ddd}
 .pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.pay kbd{background:#444;color:#fff;border-color:#666;margin-left:4px}.pay button[aria-pressed=true] kbd{background:#0002;color:#000;border-color:#0003}
 .pay button{background:#2a2a2a;color:#fff}.pay button[aria-pressed=true]{background:var(--yel);color:var(--blk)}
 .tot input{background:#222;border-color:#444;color:#fff}
 .tot label{font-size:13px;color:#bbb;display:block;margin-top:8px}

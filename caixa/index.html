@@ -41,9 +41,9 @@
     <div class="cxbar">
       <span>Caixa aberto às <b id="cxHora"></b></span><span class="sp"></span>
       <button class="g mini" id="btVendas">Vendas do caixa</button>
-      <button class="g mini" id="btConsulta">Consultar preço (F7)</button>
-      <button class="g mini" id="btSangria">Sangria / suprimento (F8)</button>
-      <button class="g mini" id="btFechar">Fechar caixa (F9)</button>
+      <button class="g mini" id="btConsulta">Consultar preço (F10)</button>
+      <button class="g mini" id="btSangria">Sangria / suprimento (F11)</button>
+      <button class="g mini" id="btFechar">Fechar caixa (F12)</button>
       <button class="g mini" id="btAjuda">Atalhos (F1)</button>
     </div>
     <div class="pdv">
@@ -52,7 +52,7 @@
           <input id="busca" placeholder="Bipe o código de barras ou digite o nome" autocomplete="off" aria-label="Buscar produto">
           <ul id="sugs" hidden></ul>
         </div>
-        <p class="keys"><kbd>Enter</kbd> adicionar · <kbd>F3</kbd> quantidade · <kbd>Del</kbd> tirar último · <kbd>F4</kbd> finalizar · <kbd>F1</kbd> todos os atalhos</p>
+        <p class="keys"><kbd>Enter</kbd> adicionar · <kbd>F3</kbd> quantidade · <kbd>Del</kbd> tirar último · <kbd>F4</kbd> finalizar · <kbd>F5</kbd>–<kbd>F8</kbd> pagamento · <kbd>F1</kbd> todos os atalhos</p>
         <div class="cart scroll">
           <table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="num">Unit.</th><th class="num">Total</th><th></th></tr></thead><tbody id="cartB"></tbody></table>
           <div class="empty" id="cartE">Caixa livre. Passe o primeiro produto.</div>
@@ -63,15 +63,15 @@
         <div class="big" id="tTotal">R$ 0,00</div>
         <div class="l" style="margin-top:12px"><span>Itens / volumes</span><span id="tItens">0</span></div>
         <div class="l"><span>Subtotal</span><span id="tSub">R$ 0,00</span></div>
-        <label for="desc">Desconto (R$) — F6</label><input id="desc" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+        <label for="desc">Desconto (R$) — F9</label><input id="desc" type="number" min="0" step="0.01" value="0" inputmode="decimal">
         <div class="pay" id="pay">
-          <button data-p="Dinheiro" aria-pressed="true">Dinheiro</button><button data-p="PIX">PIX</button>
-          <button data-p="Débito">Débito</button><button data-p="Crédito">Crédito</button>
+          <button data-p="Dinheiro" aria-pressed="true">Dinheiro <kbd>F5</kbd></button><button data-p="PIX">PIX <kbd>F6</kbd></button>
+          <button data-p="Débito">Débito <kbd>F7</kbd></button><button data-p="Crédito">Crédito <kbd>F8</kbd></button>
         </div>
         <ul class="pags" id="pags"></ul>
         <div class="l" id="restBox" hidden><span>Falta pagar</span><span class="rest" id="tRest"></span></div>
         <label for="receb" id="lbReceb">Valor recebido (R$)</label>
-        <div class="dv"><input id="receb" type="number" min="0" step="0.01" inputmode="decimal"><button type="button" id="dividir" title="Pagar uma parte nesta forma e o resto em outra">Dividir</button></div>
+        <div class="dv"><input id="receb" type="number" min="0" step="0.01" inputmode="decimal"><button type="button" id="dividir" title="Pagar uma parte nesta forma e o resto em outra (tecla +)">Dividir (+)</button></div>
         <div class="l" style="margin-top:8px" id="trocoBox"><span>Troco</span><span id="troco">R$ 0,00</span></div>
         <button class="y fin" id="fin">Finalizar venda (F4)</button>
         <p style="margin:8px 0 0;color:#bbb;font-size:13px;text-align:center">O cupom é impresso automaticamente ao finalizar.</p>
@@ -126,11 +126,16 @@
     <kbd>F3</kbd><span>Mudar a quantidade do último item</span>
     <kbd>Del</kbd><span>Tirar o último item (com a busca vazia)</span>
     <kbd>F4</kbd><span>Finalizar a venda e imprimir o cupom</span>
-    <kbd>F5</kbd><span>Trocar a forma de pagamento</span>
-    <kbd>F6</kbd><span>Dar desconto</span>
-    <kbd>F7</kbd><span>Consultar preço sem lançar</span>
-    <kbd>F8</kbd><span>Sangria ou suprimento</span>
-    <kbd>F9</kbd><span>Fechar o caixa</span>
+    <kbd>F5</kbd><span>Pagamento em dinheiro (já vai para o valor recebido)</span>
+    <kbd>F6</kbd><span>Pagamento no PIX</span>
+    <kbd>F7</kbd><span>Pagamento no cartão de débito</span>
+    <kbd>F8</kbd><span>Pagamento no cartão de crédito</span>
+    <kbd>Enter</kbd><span>No valor recebido: finalizar a venda</span>
+    <kbd>+</kbd><span>No valor recebido: dividir (paga essa parte e escolhe a forma do resto)</span>
+    <kbd>F9</kbd><span>Dar desconto</span>
+    <kbd>F10</kbd><span>Consultar preço sem lançar</span>
+    <kbd>F11</kbd><span>Sangria ou suprimento</span>
+    <kbd>F12</kbd><span>Fechar o caixa</span>
     <kbd>Esc</kbd><span>Cancelar a venda em andamento</span>
   </div>
   <div class="acts"><button class="p" data-close>Entendi</button></div>
