@@ -145,6 +145,11 @@ $('#fin').onclick=finalizar;
 $('#canc').onclick=()=>cart.length&&ask('Cancelar a venda em andamento? Os itens serão removidos.',()=>{cart=[];pags=[];$('#desc').value=0;$('#receb').value='';rCart();$('#busca').focus()});
 $('#prC').onclick=()=>imprimir($('#cupom').textContent);
 $('#dC').addEventListener('close',()=>{if(CX)$('#busca').focus()});
+// no cupom: Enter (ou Esc) continua, F5 imprime de novo; bipar o próximo produto já fecha e começa a nova venda
+$('#dC').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();$('#dC').close()}
+  else if(e.key==='F5'){e.preventDefault();$('#prC').click()}
+  else if(CX&&/^[0-9]$/.test(e.key)&&!e.ctrlKey&&!e.altKey){e.preventDefault();$('#dC').close();const b=$('#busca');b.focus();b.value+=e.key}});
 
 /* ---------- consulta de preço ---------- */
 $('#btConsulta').onclick=()=>{$('#consBusca').value='';$('#consRes').innerHTML='';$('#dCons').showModal();$('#consBusca').focus()};

@@ -58,6 +58,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
 .fin{width:100%;min-height:58px;font-size:20px;margin-top:14px}
 .keys{font-size:13px;color:var(--mut);margin-top:8px}
 kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
+.acts button kbd{margin-left:6px;background:#0002;color:inherit}
 
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
