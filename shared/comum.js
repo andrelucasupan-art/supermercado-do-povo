@@ -31,7 +31,7 @@ const db=configurado?window.supabase.createClient(cfg.url,cfg.chave,{auth:{persi
 const erroTxt=e=>{const m=(e&&(e.message||e.error_description||e.msg))||String(e);
   if(/abort|timed? ?out/i.test(m))return 'O servidor não respondeu. Veja a internet e se o projeto no Supabase está pausado.';
   if(/Failed to fetch|NetworkError|network|fetch/i.test(m))return 'Sem conexão com a internet';
-  if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos';
+  if(/Invalid login credentials/i.test(m))return 'Usuário ou senha incorretos';
   if(/duplicate key.*codigo/i.test(m))return 'Já existe um produto com esse código';
   if(/JWT|not authenticated|permission denied/i.test(m))return 'Sessão expirada: entre de novo';
   return m};
@@ -46,11 +46,13 @@ async function todos(tabela,sel='*',ordem='criado_em',filtro){ // busca tudo, de
 function telaLogin(titulo,aoEntrar){
   if(!configurado){$('#login').hidden=false;$('#login .box').innerHTML=`<img src="../logo.jpg" alt=""><h2>Falta configurar</h2><p class="note">Preencha a <b>Project URL</b> e a chave <b>anon</b> do Supabase no arquivo <code>config.js</code> e publique de novo.</p>`;return}
   const box=$('#login .box');
-  box.innerHTML=`<img src="../logo.jpg" alt="Logo do Supermercado do Povo"><h2>${esc(titulo)}</h2><p class="note" style="margin:0 0 10px">Entre uma vez com o e-mail do mercado. Este computador fica conectado.</p>
-    <form id="fLogin"><div class="f"><label>E-mail<input name="e" type="email" autocomplete="username" required></label><label>Senha<input name="s" type="password" autocomplete="current-password" required></label></div>
+  box.innerHTML=`<img src="../logo.jpg" alt="Logo do Supermercado do Povo"><h2>${esc(titulo)}</h2><p class="note" style="margin:0 0 10px">Entre uma vez. Este computador fica conectado.</p>
+    <form id="fLogin"><div class="f"><label>Usuário<input name="e" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="ex.: mercado"></label><label>Senha<input name="s" type="password" autocomplete="current-password" required></label></div>
     <button class="p" style="width:100%;min-height:50px;font-size:18px">Entrar</button><p class="note" id="lgMsg" style="margin:10px 0 0"></p></form>`;
   $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target.elements;$('#lgMsg').textContent='Entrando…';
-    const {error}=await db.auth.signInWithPassword({email:f.e.value.trim(),password:f.s.value});
+    // usuário curto (ex.: "mercado") vira mercado@supermercadodopovo.com.br; e-mail completo também funciona
+    let u=f.e.value.trim().toLowerCase();if(!u.includes('@'))u=u.replace(/\s+/g,'')+'@supermercadodopovo.com.br';
+    const {error}=await db.auth.signInWithPassword({email:u,password:f.s.value});
     if(error){$('#lgMsg').textContent=erroTxt(error);return}$('#login').hidden=true;aoEntrar()});
   let foi=false;const entrar=()=>{if(foi)return;foi=true;$('#login').hidden=true;aoEntrar()};
   // se o servidor não responder em 10 s, entra com a sessão guardada neste computador
