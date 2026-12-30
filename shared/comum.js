@@ -47,7 +47,7 @@ function telaLogin(titulo,aoEntrar){
   if(!configurado){$('#login').hidden=false;$('#login .box').innerHTML=`<img src="../logo.jpg" alt=""><h2>Falta configurar</h2><p class="note">Preencha a <b>Project URL</b> e a chave <b>anon</b> do Supabase no arquivo <code>config.js</code> e publique de novo.</p>`;return}
   const box=$('#login .box');
   box.innerHTML=`<img src="../logo.jpg" alt="Logo do Supermercado do Povo"><h2>${esc(titulo)}</h2><p class="note" style="margin:0 0 10px">Entre uma vez. Este computador fica conectado.</p>
-    <form id="fLogin"><div class="f"><label>Usuário<input name="e" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="ex.: mercado"></label><label>Senha<input name="s" type="password" autocomplete="current-password" required></label></div>
+    <form id="fLogin"><div class="f"><label>Usuário<input name="e" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Senha<input name="s" type="password" autocomplete="current-password" required></label></div>
     <button class="p" style="width:100%;min-height:50px;font-size:18px">Entrar</button><p class="note" id="lgMsg" style="margin:10px 0 0"></p></form>`;
   $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target.elements;$('#lgMsg').textContent='Entrando…';
     // usuário curto (ex.: "mercado") vira mercado@supermercadodopovo.com.br; e-mail completo também funciona
