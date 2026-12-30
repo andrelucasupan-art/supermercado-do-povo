@@ -88,7 +88,16 @@ function cupom(v,loja){
   if(v.status==='cancelada')s+=ln+'\n'+centro('*** VENDA CANCELADA ***')+'\n';
   s+=ln+'\n';if(loja&&loja.rodape)s+=centro(String(loja.rodape).slice(0,L))+'\n';return s}
 function mostrarCupom(s){$('#cupom').textContent=s;$('#dC').showModal()}
-function imprimir(t){$('#printArea').textContent=t;setTimeout(()=>{try{window.print()}catch(e){toast('Impressão não disponível aqui')}},120)}
+/* Imprime o cupom numa página só, do tamanho exato do texto: a impressora não corta no meio
+   (sem isso o Chrome divide em folhas de tamanho fixo e a guilhotina corta entre elas). */
+function imprimir(t){const pa=$('#printArea');pa.textContent=t;
+  const m=document.createElement('pre');m.className='cupomMedida';m.textContent=t;document.body.appendChild(m);
+  const mm=Math.ceil(m.getBoundingClientRect().height*25.4/96)+12;m.remove();
+  let st=document.getElementById('cupomPage');if(!st){st=document.createElement('style');st.id='cupomPage';document.head.appendChild(st)}
+  st.textContent=`@media print{@page{size:80mm ${Math.max(60,mm)}mm;margin:3mm 3mm 0}}`;
+  document.body.classList.add('imp-cupom');
+  const fim=()=>{document.body.classList.remove('imp-cupom');st.textContent='';removeEventListener('afterprint',fim)};addEventListener('afterprint',fim);
+  setTimeout(()=>{try{window.print()}catch(e){fim();toast('Impressão não disponível aqui')}},120)}
 
 function relogio(){const t=()=>{const c=$('#clock');if(c)c.textContent=new Date().toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};t();setInterval(t,20000)}
 

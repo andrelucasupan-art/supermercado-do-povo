@@ -79,6 +79,7 @@ dialog form{padding:20px}
 .mini{min-height:36px;padding:0 10px;font-size:14px}
 
 #printArea{display:none}
+.cupomMedida{position:absolute;left:-9999px;top:0;visibility:hidden;width:74mm;margin:0;font:700 14px/1.3 'Courier New',monospace;white-space:pre-wrap}
 /* etiquetas de preço (80 mm) */
 #etqArea{display:none}
 .etq{width:80mm;height:30mm;padding:2mm 3mm 1.5mm;box-sizing:border-box;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -106,6 +107,8 @@ dialog form{padding:20px}
   #etqArea.cortar .etq:last-child{break-after:auto}
   #etqArea.tira .etq{border-bottom:.3mm dashed #000;break-inside:avoid}
   #printArea{display:block;visibility:visible;position:absolute;left:0;top:0;width:74mm;margin:0;font:700 14px/1.3 'Courier New',monospace;color:#000;white-space:pre-wrap}
+  body.imp-cupom>*:not(#printArea){display:none!important}
+  body.imp-cupom #printArea{position:static;break-inside:auto}
 }
 
 /* ---------- v2 ---------- */
